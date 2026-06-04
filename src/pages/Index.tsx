@@ -515,7 +515,7 @@ const Index = () => {
                           <div className="flex items-center justify-end gap-2">
                             <span>{isFM ? "—" : diff.toExponential(3)}</span>
                             {fails && (
-                              <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px]" title="Sensibilidad numérica: el resultado difiere del de referencia más allá del umbral; puede deberse a efectos de precisión IEEE-754 en este polinomio.">
+                              <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px]" title="Numerical sensitivity: the result differs from the reference beyond the tolerance threshold; this may be due to IEEE-754 precision effects on this polynomial.">
                                 <AlertTriangle className="h-3 w-3" /> Numerical sensitivity
                               </Badge>
                             )}
