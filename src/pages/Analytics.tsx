@@ -99,32 +99,32 @@ const Analytics = () => {
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Panel de visitas</h1>
+            <h1 className="text-3xl font-bold">Visits Dashboard</h1>
             <p className="text-muted-foreground mt-1">
-              Estadísticas en vivo del Cubic Clarity Engine
+              Live statistics for the Cubic Clarity Engine
             </p>
           </div>
           <Link to="/">
             <Button variant="outline" size="sm">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Volver al dashboard
+              Back to dashboard
             </Button>
           </Link>
         </div>
 
-        {/* Tarjetas de visitantes únicos (lo más relevante) */}
+        {/* Unique visitor cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
           <Card className="border-primary/40">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-primary" /> Visitantes únicos
+                <UserCheck className="h-4 w-4 text-primary" /> Unique visitors
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold">{uniqueVisitors}</div>
               {legacyVisits > 0 && (
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  + {legacyVisits} visitas previas sin ID
+                  + {legacyVisits} previous visits without ID
                 </p>
               )}
             </CardContent>
@@ -132,7 +132,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <UserPlus className="h-4 w-4 text-success" /> Nuevos hoy
+                <UserPlus className="h-4 w-4 text-success" /> New today
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -142,7 +142,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Repeat className="h-4 w-4" /> Recurrentes
+                <Repeat className="h-4 w-4" /> Returning
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -150,6 +150,7 @@ const Analytics = () => {
             </CardContent>
           </Card>
         </div>
+
 
         {/* Tarjetas existentes */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
