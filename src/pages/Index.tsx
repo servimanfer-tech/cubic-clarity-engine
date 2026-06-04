@@ -198,7 +198,7 @@ const Index = () => {
             −B/A = <span className="text-foreground">{v.expectedSum.toFixed(6)}</span>
           </div>
           <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
-            <span className="text-muted-foreground">Producto</span>
+            <span className="text-muted-foreground">Product</span>
             <span className={prodOk ? "text-success" : "text-warning"}>
               {prodOk ? "✅" : "⚠️"}{" "}
               {v.prodAbsMode ? `|Δ|=${v.prodErr.toExponential(2)}` : `${(v.prodRel * 100).toExponential(2)}%`}
