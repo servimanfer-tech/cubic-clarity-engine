@@ -14,9 +14,10 @@ import {
   classifyStability, depress, fmtC, getStableCubicMetrics, isReal, maxRootDifference,
   solveCardano, solveFernandezMolina, solveNewton, type SolveResult,
 } from "@/lib/cubicSolvers";
-import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser, ExternalLink, GraduationCap, BookOpen, Link as LinkIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser, ExternalLink, GraduationCap, BookOpen, Link as LinkIcon, FileText, FileDown } from "lucide-react";
 import { PatelTejaPanel } from "@/components/PatelTejaPanel";
 import authorPhoto from "@/assets/author-fernandez-molina.jpg.asset.json";
+import { exportAsPdf, exportAsTxt } from "@/lib/exportResults";
 
 type Coeffs = { A: string; B: string; C: string; D: string };
 
@@ -365,7 +366,45 @@ const Index = () => {
 
         {/* Method results */}
         {results && (
+          <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card/40 px-4 py-2.5">
+            <div className="text-xs text-muted-foreground">
+              Export the current polynomial and computed roots (includes coefficients, methods, iterations, timestamp and DOI reference).
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() =>
+                  exportAsTxt({
+                    coeffs: { A, B, C: Ccoef, D },
+                    presetLabel: activePreset ? PRESETS[activePreset as keyof typeof PRESETS].label : null,
+                    results: [results.fm, results.cd, results.nw],
+                  })
+                }
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Export .TXT
+              </Button>
+              <Button
+                size="sm"
+                className="gap-1.5"
+                onClick={() =>
+                  exportAsPdf({
+                    coeffs: { A, B, C: Ccoef, D },
+                    presetLabel: activePreset ? PRESETS[activePreset as keyof typeof PRESETS].label : null,
+                    results: [results.fm, results.cd, results.nw],
+                  })
+                }
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                Export .PDF
+              </Button>
+            </div>
+          </div>
           <div className="grid gap-6 lg:grid-cols-3">
+
             {[results.fm, results.cd, results.nw].map((r, idx) => (
               <Card key={idx} className="border-l-4" style={idx === 0 ? { borderLeftColor: "hsl(var(--primary))" } : undefined}>
                 <CardHeader className="pb-3">
@@ -383,7 +422,9 @@ const Index = () => {
               </Card>
             ))}
           </div>
+          </>
         )}
+
 
         {/* Convergence chart */}
         {results && chartData.length > 0 && (
