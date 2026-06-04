@@ -199,7 +199,7 @@ const Analytics = () => {
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Visitas por país</CardTitle>
+              <CardTitle className="text-lg">Visits by country</CardTitle>
             </CardHeader>
             <CardContent>
               {Object.entries(countryCounts)
@@ -215,13 +215,13 @@ const Analytics = () => {
                   </div>
                 ))}
               {Object.keys(countryCounts).length === 0 && (
-                <p className="text-sm text-muted-foreground">Sin datos aún</p>
+                <p className="text-sm text-muted-foreground">No data yet</p>
               )}
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Páginas más visitadas</CardTitle>
+              <CardTitle className="text-lg">Most visited pages</CardTitle>
             </CardHeader>
             <CardContent>
               {Object.entries(paths)
@@ -242,25 +242,25 @@ const Analytics = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Visitas recientes</CardTitle>
+            <CardTitle className="text-lg">Recent visits</CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? (
-              <p className="text-sm text-muted-foreground">Cargando...</p>
+              <p className="text-sm text-muted-foreground">Loading...</p>
             ) : visits.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aún no hay visitas registradas. Compartí el enlace y volvé acá.
+                No visits recorded yet. Share the link and check back.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead>Ruta</TableHead>
-                      <TableHead>Ubicación</TableHead>
-                      <TableHead>Origen</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Route</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead>Source</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -269,19 +269,19 @@ const Analytics = () => {
                       if (!v.visitor_id) {
                         typeBadge = (
                           <Badge variant="outline" className="text-[10px]">
-                            histórico
+                            historical
                           </Badge>
                         );
                       } else if (firstVisitIds.has(v.id)) {
                         typeBadge = (
                           <Badge className="bg-success text-success-foreground text-[10px]">
-                            Nuevo
+                            New
                           </Badge>
                         );
                       } else {
                         typeBadge = (
                           <Badge variant="secondary" className="text-[10px]">
-                            Recurrente
+                            Returning
                           </Badge>
                         );
                       }
@@ -296,7 +296,7 @@ const Analytics = () => {
                             {[v.city, v.country].filter(Boolean).join(", ") || "—"}
                           </TableCell>
                           <TableCell className="text-xs truncate max-w-[200px]">
-                            {v.referrer || "Directo"}
+                            {v.referrer || "Direct"}
                           </TableCell>
                         </TableRow>
                       );
