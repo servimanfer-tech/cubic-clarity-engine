@@ -532,11 +532,14 @@ const Index = () => {
           <CardContent>
             <div className="flex flex-col sm:flex-row gap-6">
               <div className="flex-shrink-0 flex sm:block justify-center">
-                <div className="h-28 w-28 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                  <User className="h-12 w-12" aria-hidden="true" />
-                  <span className="sr-only">Author photograph placeholder</span>
-                </div>
+                <img
+                  src={authorPhoto.url}
+                  alt="Ramón Alfredo Fernández Molina"
+                  className="h-36 w-36 rounded-full object-cover border border-border shadow-sm"
+                  loading="lazy"
+                />
               </div>
+
               <div className="flex-1 space-y-3 text-sm leading-relaxed">
                 <p className="text-foreground">
                   <span className="font-medium">Ramón Alfredo Fernández Molina</span> is an independent researcher from Ejido, Mérida, Venezuela.
