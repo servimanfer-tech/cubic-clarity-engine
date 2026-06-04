@@ -262,6 +262,21 @@ const Index = () => {
           <span className="text-muted-foreground">donde distintos métodos pueden comportarse de manera diferente debido a efectos de precisión IEEE-754 y cancelación catastrófica.</span>
         </div>
 
+        {/* Educational demonstration notice */}
+        <div className="rounded-md border border-warning/40 bg-warning/5 px-4 py-3 text-sm space-y-1.5">
+          <div className="flex items-center gap-2 font-medium text-foreground">
+            <GraduationCap className="h-4 w-4 text-warning" />
+            Educational Demonstration
+          </div>
+          <p className="text-muted-foreground leading-relaxed">
+            This tool is an independent educational implementation inspired by the cited publication. It is intended for numerical exploration, visualization and educational comparison of methods under different numerical conditions.
+          </p>
+          <p className="text-muted-foreground leading-relaxed">
+            Results shown in this application should not be interpreted as formal validation, proof of superiority, or replacement of the original publication. The peer-reviewed paper remains the authoritative academic reference.
+          </p>
+        </div>
+
+
         {/* Patel-Teja published-benchmark validation — moved above the fold */}
         <PatelTejaPanel />
 
