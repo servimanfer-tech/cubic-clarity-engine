@@ -235,8 +235,8 @@ const Index = () => {
       <main className="container py-6 space-y-6">
         {/* Welcome line */}
         <div className="rounded-md border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
-          <span className="font-medium text-foreground">Este método resuelve cúbicas donde Cardano falla.</span>{" "}
-          <span className="text-muted-foreground">Cargado con un caso donde la diferencia es visible.</span>
+          <span className="font-medium text-foreground">Demostración interactiva de ecuaciones cúbicas bajo condiciones numéricamente delicadas,</span>{" "}
+          <span className="text-muted-foreground">donde distintos métodos pueden comportarse de manera diferente debido a efectos de precisión IEEE-754 y cancelación catastrófica.</span>
         </div>
 
         {/* Patel-Teja published-benchmark validation — moved above the fold */}
