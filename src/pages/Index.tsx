@@ -330,10 +330,10 @@ const Index = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  title="Limpiar todos los campos"
+                  title="Clear all fields"
                   onClick={() => setC(EMPTY_COEFFS)}
                 >
-                  <Eraser className="h-3.5 w-3.5 mr-1.5" /> Limpiar
+                  <Eraser className="h-3.5 w-3.5 mr-1.5" /> Clear
                 </Button>
               </div>
             </CardContent>
