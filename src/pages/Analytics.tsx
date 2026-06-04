@@ -157,7 +157,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Eye className="h-4 w-4" /> Visitas totales
+                <Eye className="h-4 w-4" /> Total visits
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -167,7 +167,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <TrendingUp className="h-4 w-4" /> Últimas 24h
+                <TrendingUp className="h-4 w-4" /> Last 24h
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -177,7 +177,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Globe className="h-4 w-4" /> Países
+                <Globe className="h-4 w-4" /> Countries
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -187,7 +187,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Users className="h-4 w-4" /> Rutas distintas
+                <Users className="h-4 w-4" /> Distinct routes
               </CardTitle>
             </CardHeader>
             <CardContent>
