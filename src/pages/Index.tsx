@@ -14,8 +14,9 @@ import {
   classifyStability, depress, fmtC, getStableCubicMetrics, isReal, maxRootDifference,
   solveCardano, solveFernandezMolina, solveNewton, type SolveResult,
 } from "@/lib/cubicSolvers";
-import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser, User, ExternalLink, GraduationCap, BookOpen, Link as LinkIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser, ExternalLink, GraduationCap, BookOpen, Link as LinkIcon } from "lucide-react";
 import { PatelTejaPanel } from "@/components/PatelTejaPanel";
+import authorPhoto from "@/assets/author-fernandez-molina.jpg.asset.json";
 
 type Coeffs = { A: string; B: string; C: string; D: string };
 
