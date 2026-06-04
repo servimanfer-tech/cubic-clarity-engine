@@ -422,7 +422,9 @@ const Index = () => {
               </Card>
             ))}
           </div>
+          </>
         )}
+
 
         {/* Convergence chart */}
         {results && chartData.length > 0 && (
