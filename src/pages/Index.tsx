@@ -227,9 +227,21 @@ const Index = () => {
               <p className="text-xs text-muted-foreground">Fernández Molina Method — interactive demonstration</p>
             </div>
           </div>
-          <Badge variant="outline" className="hidden sm:inline-flex border-primary/40 text-primary">
-            AIP Advances 2022 · DOI 10.1063/5.0073851
-          </Badge>
+          <a
+            href="https://doi.org/10.1063/5.0073851"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:flex flex-col items-end gap-0.5 rounded-md border border-primary/40 bg-primary/5 px-3 py-1.5 text-right hover:bg-primary/10 transition-colors group"
+            aria-label="Open paper DOI 10.1063/5.0073851 in a new tab"
+          >
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Published in</span>
+            <span className="text-xs font-medium text-foreground">AIP Advances (2022)</span>
+            <span className="text-xs text-primary group-hover:underline inline-flex items-center gap-1">
+              DOI: 10.1063/5.0073851
+              <ExternalLink className="h-3 w-3" />
+            </span>
+          </a>
+
         </div>
       </header>
 
