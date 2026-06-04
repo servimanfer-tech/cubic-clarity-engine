@@ -125,10 +125,10 @@ export const PATEL_TEJA_CASES: PatelTejaCase[] = [
     paperDelta: -2.031529423171598e37,
     paperRatio4DeltaOverQ2: -4.665761448845184e-15,
     technicalNote:
-      "En double, el polinomio V está severamente mal condicionado: Δ pierde ~14 dígitos por cancelación catastrófica (q²/4 ≈ p³/27 ≈ 4.35e51). " +
-      "Newton-Raphson converge a 1.0626 desde semillas cercanas a 1, donde f(x)=0 exacto en IEEE-754 — pero es un cero espurio: el triplete no satisface las relaciones de Vieta. " +
-      "FM y Cardano (Viète) producen un triplete diferente, internamente consistente pero igualmente artefactual. " +
-      "Este caso requiere precisión extendida (≥128-bit) para ser resuelto correctamente. El paper lo calculó fuera de double.",
+      "In double precision, polynomial V is severely ill-conditioned: Δ loses ~14 digits to catastrophic cancellation (q²/4 ≈ p³/27 ≈ 4.35e51). " +
+      "Newton-Raphson converges to 1.0626 from seeds near 1, where f(x)=0 exactly in IEEE-754 — but this is a spurious zero: the triplet does not satisfy Vieta's relations. " +
+      "FM and Cardano (Viète) produce a different triplet, internally consistent but equally artifactual. " +
+      "This case requires extended precision (≥128-bit) to be solved correctly. The paper computed it outside double precision.",
   },
 ];
 
