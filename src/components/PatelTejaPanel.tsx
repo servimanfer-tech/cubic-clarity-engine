@@ -140,11 +140,11 @@ export const PatelTejaPanel = () => {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px] cursor-help">
-                                  <XCircle className="h-3 w-3" /> CARDANO FALLA AQUÍ
+                                  <AlertTriangle className="h-3 w-3" /> Double-precision limitation
                                 </Badge>
                               </TooltipTrigger>
                               <TooltipContent side="left" className="max-w-xs">
-                                Cardano produce un resultado incorrecto en este caso — exactamente la limitación que el método FM resuelve.
+                                En este caso el método clásico está afectado por cancelación catastrófica y la precisión finita de IEEE-754 (no es un fallo matemático del método, sino una limitación de la aritmética de doble precisión sobre coeficientes mal condicionados).
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
