@@ -185,7 +185,7 @@ const Index = () => {
           title="Verificación por relaciones de Vieta: suma = -B/A, producto = -D/A"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Suma</span>
+            <span className="text-muted-foreground">Sum</span>
             <span className={sumOk ? "text-success" : "text-warning"}>
               {sumOk ? "✅" : "⚠️"}{" "}
               {v.sumAbsMode ? `|Δ|=${v.sumErr.toExponential(2)}` : `${(v.sumRel * 100).toExponential(2)}%`}
