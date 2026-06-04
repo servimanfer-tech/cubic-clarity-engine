@@ -144,7 +144,7 @@ export const PatelTejaPanel = () => {
                                 </Badge>
                               </TooltipTrigger>
                               <TooltipContent side="left" className="max-w-xs">
-                                En este caso el método clásico está afectado por cancelación catastrófica y la precisión finita de IEEE-754 (no es un fallo matemático del método, sino una limitación de la aritmética de doble precisión sobre coeficientes mal condicionados).
+                                In this case the classical method is affected by catastrophic cancellation and the finite precision of IEEE-754 (this is not a mathematical failure of the method, but a limitation of double-precision arithmetic on ill-conditioned coefficients).
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -164,7 +164,7 @@ export const PatelTejaPanel = () => {
                     <TableCell colSpan={8} className="py-2">
                       <div className="space-y-1 text-[11px]">
                         <div className="font-medium text-foreground">
-                          Diagnóstico numérico (caso {cr.case.id})
+                          Numerical Diagnostics (case {cr.case.id})
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0.5 font-mono">
                           <div>

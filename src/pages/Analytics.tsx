@@ -99,32 +99,32 @@ const Analytics = () => {
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Panel de visitas</h1>
+            <h1 className="text-3xl font-bold">Visits Dashboard</h1>
             <p className="text-muted-foreground mt-1">
-              Estadísticas en vivo del Cubic Clarity Engine
+              Live statistics for the Cubic Clarity Engine
             </p>
           </div>
           <Link to="/">
             <Button variant="outline" size="sm">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Volver al dashboard
+              Back to dashboard
             </Button>
           </Link>
         </div>
 
-        {/* Tarjetas de visitantes únicos (lo más relevante) */}
+        {/* Unique visitor cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
           <Card className="border-primary/40">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-primary" /> Visitantes únicos
+                <UserCheck className="h-4 w-4 text-primary" /> Unique visitors
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold">{uniqueVisitors}</div>
               {legacyVisits > 0 && (
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  + {legacyVisits} visitas previas sin ID
+                  + {legacyVisits} previous visits without ID
                 </p>
               )}
             </CardContent>
@@ -132,7 +132,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <UserPlus className="h-4 w-4 text-success" /> Nuevos hoy
+                <UserPlus className="h-4 w-4 text-success" /> New today
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -142,7 +142,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Repeat className="h-4 w-4" /> Recurrentes
+                <Repeat className="h-4 w-4" /> Returning
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -151,12 +151,13 @@ const Analytics = () => {
           </Card>
         </div>
 
+
         {/* Tarjetas existentes */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Eye className="h-4 w-4" /> Visitas totales
+                <Eye className="h-4 w-4" /> Total visits
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -166,7 +167,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <TrendingUp className="h-4 w-4" /> Últimas 24h
+                <TrendingUp className="h-4 w-4" /> Last 24h
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -176,7 +177,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Globe className="h-4 w-4" /> Países
+                <Globe className="h-4 w-4" /> Countries
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -186,7 +187,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                <Users className="h-4 w-4" /> Rutas distintas
+                <Users className="h-4 w-4" /> Distinct routes
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -198,7 +199,7 @@ const Analytics = () => {
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Visitas por país</CardTitle>
+              <CardTitle className="text-lg">Visits by country</CardTitle>
             </CardHeader>
             <CardContent>
               {Object.entries(countryCounts)
@@ -214,13 +215,13 @@ const Analytics = () => {
                   </div>
                 ))}
               {Object.keys(countryCounts).length === 0 && (
-                <p className="text-sm text-muted-foreground">Sin datos aún</p>
+                <p className="text-sm text-muted-foreground">No data yet</p>
               )}
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Páginas más visitadas</CardTitle>
+              <CardTitle className="text-lg">Most visited pages</CardTitle>
             </CardHeader>
             <CardContent>
               {Object.entries(paths)
@@ -241,25 +242,25 @@ const Analytics = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Visitas recientes</CardTitle>
+            <CardTitle className="text-lg">Recent visits</CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? (
-              <p className="text-sm text-muted-foreground">Cargando...</p>
+              <p className="text-sm text-muted-foreground">Loading...</p>
             ) : visits.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aún no hay visitas registradas. Compartí el enlace y volvé acá.
+                No visits recorded yet. Share the link and check back.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead>Ruta</TableHead>
-                      <TableHead>Ubicación</TableHead>
-                      <TableHead>Origen</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Route</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead>Source</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -268,19 +269,19 @@ const Analytics = () => {
                       if (!v.visitor_id) {
                         typeBadge = (
                           <Badge variant="outline" className="text-[10px]">
-                            histórico
+                            historical
                           </Badge>
                         );
                       } else if (firstVisitIds.has(v.id)) {
                         typeBadge = (
                           <Badge className="bg-success text-success-foreground text-[10px]">
-                            Nuevo
+                            New
                           </Badge>
                         );
                       } else {
                         typeBadge = (
                           <Badge variant="secondary" className="text-[10px]">
-                            Recurrente
+                            Returning
                           </Badge>
                         );
                       }
@@ -295,7 +296,7 @@ const Analytics = () => {
                             {[v.city, v.country].filter(Boolean).join(", ") || "—"}
                           </TableCell>
                           <TableCell className="text-xs truncate max-w-[200px]">
-                            {v.referrer || "Directo"}
+                            {v.referrer || "Direct"}
                           </TableCell>
                         </TableRow>
                       );
