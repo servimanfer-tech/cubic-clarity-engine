@@ -182,7 +182,7 @@ const Index = () => {
         </ul>
         <div
           className="rounded-md border border-border bg-muted/30 p-2 font-mono text-[11px] space-y-1"
-          title="Verificación por relaciones de Vieta: suma = -B/A, producto = -D/A"
+          title="Verification via Vieta's relations: sum = -B/A, product = -D/A"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-muted-foreground">Sum</span>
