@@ -526,6 +526,78 @@ const Index = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
+              <BookOpen className="h-4 w-4 text-primary" />
+              About the Paper
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5 text-sm leading-relaxed">
+            <div>
+              <h4 className="font-medium text-foreground mb-1">What is a cubic equation?</h4>
+              <p className="text-muted-foreground">
+                A cubic equation is a mathematical expression of the form{" "}
+                <span className="font-mono text-foreground">Ax³ + Bx² + Cx + D = 0</span>.
+                Solving it means finding the values of <span className="font-mono">x</span> that
+                make the equation true. Unlike a straight line or a parabola, a cubic curve can
+                bend twice, so it can have up to three solutions (called <em>roots</em>).
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-medium text-foreground mb-1">Why are cubic equations important?</h4>
+              <p className="text-muted-foreground">
+                Cubic equations appear naturally in many real-world problems: the behavior of
+                gases and liquids (equations of state in thermodynamics), structural engineering,
+                fluid dynamics, electrical circuits, computer graphics, robotics, and physics
+                simulations. Anywhere a quantity grows or relates to a cubed dimension, a cubic
+                equation is often hiding underneath.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-medium text-foreground mb-1">What problem does the paper address?</h4>
+              <p className="text-muted-foreground">
+                Classical methods to solve cubics (such as Cardano's formula, dating back to the
+                16th century) work well in most cases, but they can lose accuracy when the
+                coefficients are very large, very small, or close to special configurations.
+                The paper proposes an alternative approach that converges rapidly to the roots,
+                including in scenarios where the traditional formulas struggle due to the finite
+                precision of computers.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-medium text-foreground mb-1">Why does numerical stability matter?</h4>
+              <p className="text-muted-foreground">
+                Computers cannot store numbers with infinite precision. They use a standard
+                called IEEE-754 double precision, which keeps roughly 15–17 significant digits.
+                When a calculation subtracts two numbers that are nearly equal, most of those
+                digits cancel out and the remaining error becomes dominant — a phenomenon known
+                as <em>catastrophic cancellation</em>. A numerically stable method is one that
+                avoids amplifying this error, so the final result stays trustworthy even on
+                challenging inputs.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-medium text-foreground mb-1">What is explored in this demonstration?</h4>
+              <p className="text-muted-foreground">
+                This application lets you experiment with cubic equations and compare three
+                solvers side by side: the method proposed by Fernández Molina et al., the
+                classical Cardano formula, and Newton-Raphson iteration. You can load
+                preconfigured cases (normal roots, three real roots, double root, ill-conditioned
+                coefficients, the Patel–Teja propylene benchmark from the paper) or enter your
+                own coefficients. The goal is purely educational: to make the behavior of
+                different numerical methods visible and tangible, not to claim that any single
+                method is universally superior.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
               <GraduationCap className="h-4 w-4 text-primary" />
               About the Author
             </CardTitle>
