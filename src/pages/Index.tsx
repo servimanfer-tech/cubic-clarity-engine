@@ -14,7 +14,7 @@ import {
   classifyStability, depress, fmtC, getStableCubicMetrics, isReal, maxRootDifference,
   solveCardano, solveFernandezMolina, solveNewton, type SolveResult,
 } from "@/lib/cubicSolvers";
-import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser } from "lucide-react";
+import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser, User, ExternalLink, GraduationCap, BookOpen, Link as LinkIcon } from "lucide-react";
 import { PatelTejaPanel } from "@/components/PatelTejaPanel";
 
 type Coeffs = { A: string; B: string; C: string; D: string };
@@ -521,6 +521,70 @@ const Index = () => {
             </div>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <GraduationCap className="h-4 w-4 text-primary" />
+              About the Author
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row gap-6">
+              <div className="flex-shrink-0 flex sm:block justify-center">
+                <div className="h-28 w-28 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground">
+                  <User className="h-12 w-12" aria-hidden="true" />
+                  <span className="sr-only">Author photograph placeholder</span>
+                </div>
+              </div>
+              <div className="flex-1 space-y-3 text-sm leading-relaxed">
+                <p className="text-foreground">
+                  <span className="font-medium">Ramón Alfredo Fernández Molina</span> is an independent researcher from Ejido, Mérida, Venezuela.
+                </p>
+                <p className="text-muted-foreground">
+                  He is the first author of the paper{" "}
+                  <em className="text-foreground">"A rapidly convergent method for solving third-order polynomials"</em>, published in{" "}
+                  <span className="text-foreground">AIP Advances</span> (2022). The work is indexed through academic platforms including ORCID, ResearchGate and Google Scholar.
+                </p>
+                <p className="text-muted-foreground">
+                  The purpose of this project is to provide an educational and interactive exploration inspired by the published research.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button size="sm" variant="outline" asChild className="gap-1.5">
+                    <a href="https://doi.org/10.1063/5.0073851" target="_blank" rel="noopener noreferrer">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      DOI: 10.1063/5.0073851
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
+                  </Button>
+                  <Button size="sm" variant="outline" asChild className="gap-1.5">
+                    <a href="https://orcid.org/0000-0002-1825-0097" target="_blank" rel="noopener noreferrer">
+                      <LinkIcon className="h-3.5 w-3.5" />
+                      ORCID
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
+                  </Button>
+                  <Button size="sm" variant="outline" asChild className="gap-1.5">
+                    <a href="https://www.researchgate.net/profile/Ramon-Fernandez-Molina" target="_blank" rel="noopener noreferrer">
+                      <LinkIcon className="h-3.5 w-3.5" />
+                      ResearchGate
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
+                  </Button>
+                  <Button size="sm" variant="outline" asChild className="gap-1.5">
+                    <a href="https://scholar.google.com/scholar?q=Fernandez+Molina+rapidly+convergent+third-order+polynomials" target="_blank" rel="noopener noreferrer">
+                      <LinkIcon className="h-3.5 w-3.5" />
+                      Google Scholar
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+
 
         <footer className="border-t border-border pt-4 pb-6 mt-4 space-y-2 text-xs text-muted-foreground">
           <p className="font-medium text-foreground">Academic attribution</p>
