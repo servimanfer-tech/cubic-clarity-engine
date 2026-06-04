@@ -225,7 +225,7 @@ const Index = () => {
             </div>
             <div>
               <h1 className="text-xl font-semibold tracking-tight">Cubic Solver Lab</h1>
-              <p className="text-xs text-muted-foreground">Fernández Molina Method — interactive demonstration</p>
+              <p className="text-xs text-muted-foreground">Interactive demonstration based on Fernández Molina et al. (2022)</p>
               <a
                 href="https://doi.org/10.1063/5.0073851"
                 target="_blank"
