@@ -225,7 +225,17 @@ const Index = () => {
             <div>
               <h1 className="text-xl font-semibold tracking-tight">Cubic Solver Lab</h1>
               <p className="text-xs text-muted-foreground">Fernández Molina Method — interactive demonstration</p>
+              <a
+                href="https://doi.org/10.1063/5.0073851"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sm:hidden text-[11px] text-primary hover:underline inline-flex items-center gap-1 mt-1"
+              >
+                AIP Advances (2022) · DOI 10.1063/5.0073851
+                <ExternalLink className="h-3 w-3" />
+              </a>
             </div>
+
           </div>
           <a
             href="https://doi.org/10.1063/5.0073851"
