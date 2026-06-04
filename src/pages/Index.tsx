@@ -696,9 +696,9 @@ const Index = () => {
                   <span className="font-medium">Ramón Alfredo Fernández Molina</span> is an independent researcher from Ejido, Mérida, Venezuela.
                 </p>
                 <p className="text-muted-foreground">
-                  He is the first author of the paper{" "}
+                  He is the first author of the peer-reviewed paper{" "}
                   <em className="text-foreground">"A rapidly convergent method for solving third-order polynomials"</em>, published in{" "}
-                  <span className="text-foreground">AIP Advances</span> (2022). The work is indexed through academic platforms including ORCID, ResearchGate and Google Scholar.
+                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The work is indexed through academic platforms including ORCID, ResearchGate and Google Scholar.
                 </p>
                 <p className="text-muted-foreground">
                   The purpose of this project is to provide an educational and interactive exploration inspired by the published research.
