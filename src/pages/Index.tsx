@@ -711,12 +711,15 @@ const Index = () => {
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>
-                  <Button size="sm" variant="outline" asChild className="gap-1.5">
-                    <a href="https://orcid.org/0000-0002-1825-0097" target="_blank" rel="noopener noreferrer">
-                      <LinkIcon className="h-3.5 w-3.5" />
-                      ORCID
-                      <ExternalLink className="h-3 w-3 opacity-60" />
-                    </a>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled
+                    className="gap-1.5"
+                    title="ORCID pendiente de verificación"
+                  >
+                    <LinkIcon className="h-3.5 w-3.5" />
+                    ORCID (pendiente)
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
                     <a href="https://www.researchgate.net/profile/Ramon-Fernandez-Molina" target="_blank" rel="noopener noreferrer">
