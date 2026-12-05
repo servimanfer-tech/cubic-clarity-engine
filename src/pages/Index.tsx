@@ -698,7 +698,7 @@ const Index = () => {
                 <p className="text-muted-foreground">
                   He is the first author of the peer-reviewed paper{" "}
                   <em className="text-foreground">"A rapidly convergent method for solving third-order polynomials"</em>, published in{" "}
-                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The paper is open access and is listed on his ORCID and ResearchGate profiles.
+                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The paper is open access and is listed on his ORCID, ResearchGate and Google Scholar profiles.
                 </p>
                 <p className="text-muted-foreground">
                   It has been cited in later work, including{" "}
@@ -738,9 +738,9 @@ const Index = () => {
                     </a>
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
-                    <a href="https://scholar.google.com/scholar?cites=18123457046644229426" target="_blank" rel="noopener noreferrer">
+                    <a href="https://scholar.google.com/citations?user=ywKP-2AAAAAJ" target="_blank" rel="noopener noreferrer">
                       <LinkIcon className="h-3.5 w-3.5" />
-                      Citations on Google Scholar
+                      Google Scholar
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>
