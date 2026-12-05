@@ -88,12 +88,13 @@ export function solveCardano(A: number, B: number, C: number, D: number): SolveR
 export function solveNewton(
   A: number, B: number, C: number, D: number,
   tol = 1e-12, maxIter = 100,
+  x0?: number,
 ): SolveResult {
   const f = (x: number) => ((A * x + B) * x + C) * x + D;
   const fp = (x: number) => (3 * A * x + 2 * B) * x + C;
 
-  // Start from -B/(3A) (inflection point — robust seed)
-  let x = -B / (3 * A);
+  // Seed: caller's estimate, or the inflection point -B/(3A)
+  let x = x0 ?? -B / (3 * A);
   const trace: number[] = [];
   let iter = 0;
   for (; iter < maxIter; iter++) {
@@ -142,24 +143,130 @@ export function solveNewton(
 // Branches in execution order:
 //   B1. (p≈0, q≈0)         → triple root y=0                          [closed form]
 //   B2. p≈0, q≠0           → Eq. (57) on q-axis                       [closed form]
-//   B3. Δ≈0, p,q ≠ 0       → y₁=−(4q)^{1/3}, y₂=y₃=(q/2)^{1/3}        [closed form]
+//   B3. Δ≈0, p,q ≠ 0       → y₁=−(4q)^{1/3}, then deflation           [closed form]
 //   B4. p³+27q²/2 ≈ 0      → Eq. (37)+(58) special curve              [closed form]
-//   B5. Δ < 0              → trigonometric (Viète) — paper notes M is imaginary
-//   B6. |ratio − 1| < δ    → BUFFER ZONE: Newton-Raphson refined fallback
-//   B7. otherwise          → Series A or Series B (paper Eq. 17 / 30)
+//   B6. |ratio − 1| < δ    → BUFFER ZONE: series-seeded Newton-Raphson
+//   B7. otherwise          → Series A or Series B (paper Eq. 17 / 30), for either
+//                            sign of Δ — both series are real when Δ<0 (Sec. III)
+// After x₁, the other two roots come from Eqs. (48)–(53) with c = −D/x₁.
+// (The old B5 Viète shortcut for Δ<0 was removed: the paper solves Δ<0 —
+//  including all three Patel-Teja cases of Table I — with Eq. (30).)
 export const FM_BUFFER_DELTA = 0.05; // half-width of buffer around |ratio|=1
 export const FM_TOL_P = 1e-12;
 export const FM_TOL_Q = 1e-15;
-export const FM_TOL_DELTA = 1e-14;
+export const FM_TOL_DELTA = 1e-14; // kept for compatibility (no longer used)
+export const FM_DELTA_REL_EPS = 8 * Number.EPSILON; // |Δ| ≤ this·max(q²/4, |p|³/27) ⇒ Δ≈0
 export const FM_TOL_CURVE = 1e-12;
+
+// Remaining two roots after x₁ — paper Eqs. (48)–(53).
+// Quadratic A x² + b x + c with b = B + A x₁ and c = A x₁² + B x₁ + C = −D/x₁
+// (identity stated below Eq. 48). −D/x₁ avoids the cancellation that destroys
+// small roots (Patel-Teja Z and V).
+function quadraticAfter(A: number, b: number, c: number, root1: number): Complex[] {
+  const R = b * b - 4 * A * c;
+  const roots: Complex[] = [{ re: root1, im: 0 }];
+  if (R >= 0) {
+    const sgn = b >= 0 ? 1 : -1;
+    const Gamma = -0.5 * (b + sgn * Math.sqrt(R));
+    if (Gamma !== 0) {
+      roots.push({ re: Gamma / A, im: 0 });
+      roots.push({ re: c / Gamma, im: 0 });
+    } else {
+      roots.push({ re: -b / (2 * A), im: 0 });
+      roots.push({ re: -b / (2 * A), im: 0 });
+    }
+  } else {
+    const s = Math.sqrt(-R);
+    roots.push({ re: -b / (2 * A), im: s / (2 * A) });
+    roots.push({ re: -b / (2 * A), im: -s / (2 * A) });
+  }
+  return roots;
+}
+
+function relResidual(A: number, B: number, C: number, D: number, z: Complex): number {
+  // Horner in complex arithmetic
+  let re = A, im = 0;
+  for (const k of [B, C, D]) {
+    const nr = re * z.re - im * z.im + k;
+    im = re * z.im + im * z.re;
+    re = nr;
+  }
+  const m = Math.hypot(z.re, z.im);
+  const scale = Math.abs(A) * m ** 3 + Math.abs(B) * m * m + Math.abs(C) * m + Math.abs(D);
+  const f = Math.hypot(re, im);
+  return scale > 0 ? f / scale : f;
+}
+
+// −D/x₁ breaks down when x₁ is a tiny approximation of a zero root (D ≈ 0),
+// so both forms of c are tried and the one with the smaller residual is kept.
+function deflateStable(A: number, B: number, C: number, D: number, root1: number): Complex[] {
+  const b = B + A * root1;
+  const syn = quadraticAfter(A, b, C + B * root1 + A * root1 * root1, root1);
+  if (root1 === 0) return syn;
+  const div = quadraticAfter(A, b, -D / root1, root1);
+  const err = (rs: Complex[]) => Math.max(...rs.slice(1).map((z) => relResidual(A, B, C, D, z)));
+  return err(div) <= err(syn) ? div : syn;
+}
+
+// Real root y₁ of y³ + py + q = 0 from Series A (Eq. 17) or Series B (Eq. 30).
+function seriesRoot(
+  q: number, delta: number, shift: number, ratio: number,
+  epsilon: number, maxTerms: number,
+): { y1: number; partials: number[]; terms: number; useA: boolean } {
+  const useA = Math.abs(ratio) < 1;
+  const z = useA ? (q * q) / (4 * delta) : (4 * delta) / (q * q);
+  const prefactor = -Math.sign(4 * q) * Math.cbrt(Math.abs(4 * q));
+  const factor = useA ? Math.cbrt(z) : 1; // real cube root (z may be negative)
+  const offset = useA ? 1 : 0;            // Eq. 17 sums odd indices, Eq. 30 even
+  const partials: number[] = [];
+  let S = 0;
+  let cc = 1; // incremental binomial C(1/3, idx): c_{i+1} = c_i·(1/3 − i)/(i+1)
+  let kIdx = 0;
+  let terms = 0;
+  for (let kAcc = 0; kAcc < maxTerms; kAcc++) {
+    while (kIdx < 2 * kAcc + offset) {
+      cc *= (1 / 3 - kIdx) / (kIdx + 1);
+      kIdx++;
+    }
+    const term = cc * Math.pow(z, kAcc);
+    S += term;
+    partials.push(prefactor * factor * S - shift);
+    terms = kAcc + 1;
+    if (Math.abs(term) < epsilon && kAcc > 2) break;
+  }
+  return { y1: prefactor * factor * S, partials, terms, useA };
+}
+
+// Exponent k with 2^k ≈ size of the roots: max(|B/A|, |C/A|^½, |D/A|^⅓).
+// x = 2^k·y is exact in binary floating point, so the fixed thresholds below
+// (FM_TOL_P, FM_TOL_Q, FM_TOL_CURVE) act relative to the polynomial's scale.
+function rootScale(A: number, B: number, C: number, D: number): number {
+  const S = Math.max(Math.abs(B / A), Math.sqrt(Math.abs(C / A)), Math.cbrt(Math.abs(D / A)));
+  if (S === 0 || !Number.isFinite(S)) return 0;
+  return Math.floor(Math.log2(S)) + 1;
+}
 
 export function solveFernandezMolina(
   A: number, B: number, C: number, D: number,
   epsilon = 1e-12,
   maxTerms = 200,
 ): SolveResult {
+  const k = rootScale(A, B, C, D);
+  if (k === 0) return solveFMCore(A, B, C, D, epsilon, maxTerms);
+  const s = 2 ** k;
+  const r = solveFMCore(A, B / s, C / (s * s), D / (s * s * s), epsilon, maxTerms);
+  return {
+    ...r,
+    roots: r.roots.map((z) => ({ re: z.re * s, im: z.im * s })),
+    convergenceTrace: r.convergenceTrace.map((t) => t * s),
+  };
+}
+
+function solveFMCore(
+  A: number, B: number, C: number, D: number,
+  epsilon: number, maxTerms: number,
+): SolveResult {
   const { p, q, delta, shift } = depress(A, B, C, D);
-  const trace: number[] = [];
 
   const pAbs = Math.abs(p);
   const qAbs = Math.abs(q);
@@ -197,156 +304,70 @@ export function solveFernandezMolina(
     };
   }
 
-  // ----- B3: Δ ≈ 0, p,q ≠ 0  → y₁=−(4q)^{1/3}, y₂=y₃=(q/2)^{1/3}
-  //  (note paper sign convention: y₂=y₃ shares sign of (q/2)^{1/3})
-  if (dAbs < FM_TOL_DELTA) {
+  // ----- B3: Δ ≈ 0 (relative to the size of q²/4 and p³/27), p,q ≠ 0
+  //   y₁ = −(4q)^{1/3}  (k = 0 term of Eq. 30), other two by deflation
+  const deltaScale = Math.max((q * q) / 4, (pAbs ** 3) / 27);
+  if (dAbs <= FM_DELTA_REL_EPS * deltaScale) {
     const fourq = 4 * q;
     const y1 = -Math.sign(fourq) * Math.cbrt(Math.abs(fourq));
-    const y23 = Math.sign(q / 2) * Math.cbrt(Math.abs(q / 2));
+    const root1 = y1 - shift;
     return {
       method: "Fernández Molina (closed form: Δ≈0)",
-      roots: [
-        { re: y1 - shift, im: 0 },
-        { re: y23 - shift, im: 0 },
-        { re: y23 - shift, im: 0 },
-      ],
+      roots: deflateStable(A, B, C, D, root1),
       iterations: 0,
-      convergenceTrace: [y1 - shift],
-      notes: "Δ≈0 (double root)",
+      convergenceTrace: [root1],
+      notes: "Δ≈0 → y₁ = −(4q)^{1/3}, then Eqs. (48)–(53)",
     };
   }
 
   // ----- B4: special curve p³ + 27q²/2 = 0  (Eq. 37 + 58)
-  // y₁ = −(q/4)^{1/3}(1+√3);  y₂,₃ from Eq. (58)
-  if (Math.abs(curve) / Math.max(1, pAbs ** 3, qAbs * qAbs) < FM_TOL_CURVE) {
+  if (Math.abs(curve) / Math.max(pAbs ** 3, 13.5 * qAbs * qAbs) < FM_TOL_CURVE) {
     const qOver4 = q / 4;
     const c = Math.sign(qOver4) * Math.cbrt(Math.abs(qOver4));
     const y1 = -c * (1 + Math.sqrt(3));
-    // Eq. (58): the other two via deflation (kept consistent with paper structure)
     const root1 = y1 - shift;
-    const b1 = B + A * root1;
-    const c1 = C + b1 * root1;
-    const disc = b1 * b1 - 4 * A * c1;
-    const roots: Complex[] = [{ re: root1, im: 0 }];
-    if (disc >= 0) {
-      const s = Math.sqrt(disc);
-      roots.push({ re: (-b1 + s) / (2 * A), im: 0 });
-      roots.push({ re: (-b1 - s) / (2 * A), im: 0 });
-    } else {
-      const s = Math.sqrt(-disc);
-      roots.push({ re: -b1 / (2 * A), im: s / (2 * A) });
-      roots.push({ re: -b1 / (2 * A), im: -s / (2 * A) });
-    }
     return {
       method: "Fernández Molina (closed form: curve Eq. 37/58)",
-      roots,
+      roots: deflateStable(A, B, C, D, root1),
       iterations: 0,
       convergenceTrace: [root1],
       notes: "p³ + 27q²/2 ≈ 0",
     };
   }
 
-  // ----- B5: Δ < 0  → trigonometric (Viète)
-  if (delta < 0) {
-    const cardano = solveCardano(A, B, C, D);
-    return {
-      ...cardano,
-      method: "Fernández Molina (trigonometric branch, Δ<0)",
-      iterations: 1,
-      notes: "Δ<0: M is imaginary; trigonometric form used (Viète).",
-    };
-  }
-
-  // ----- B6: BUFFER zone around |ratio| ≈ 1
   const ratio = (q * q) / (4 * delta);
+
+  // ----- B6: BUFFER zone around |ratio| ≈ 1 — series too slow; a 60-term
+  //   series seeds Newton-Raphson (practical addition, not in the paper)
   if (Math.abs(Math.abs(ratio) - 1) < FM_BUFFER_DELTA) {
-    // Use Newton-Raphson and label it as buffer fallback
-    const nw = solveNewton(A, B, C, D, epsilon, 200);
+    const seed = seriesRoot(q, delta, shift, ratio, epsilon, 60);
+    const nw = solveNewton(1, B / A, C / A, D / A, epsilon, 200, seed.y1 - shift);
     return {
       ...nw,
       method: "Fernández Molina (BUFFER fallback: Newton, |ratio|≈1)",
-      notes: `Buffer zone |ratio−1|<${FM_BUFFER_DELTA}: series convergence too slow, switched to Newton-Raphson.`,
+      notes: `Buffer zone |ratio−1|<${FM_BUFFER_DELTA}: series convergence too slow; 60-term series used as Newton seed.`,
     };
   }
 
-  // ----- B7: Series A or Series B
-  const useA = Math.abs(ratio) < 1;
-  const z = useA ? (q * q) / (4 * delta) : (4 * delta) / (q * q);
-  let S = 0;
-  const partials: number[] = [];
-  const prefactor = -Math.sign(4 * q) * Math.cbrt(Math.abs(4 * q));
-
-  let x1 = 0;
-  let terms = 0;
-  // Incremental binomial recurrence: c_{i+1} = c_i · (1/3 − i)/(i+1)
-  // For series A we sum over odd indices (2k+1); for B over even (2k).
-  if (useA) {
-    let cc = 1; // C(1/3, 0) = 1
-    let kIdx = 0;
-    const factor = Math.cbrt(z);
-    for (let kAcc = 0; kAcc < maxTerms; kAcc++) {
-      // Advance cc until idx === kIdx (target = 2k+1)
-      while (kIdx < 2 * kAcc + 1) {
-        cc *= (1 / 3 - kIdx) / (kIdx + 1);
-        kIdx++;
-      }
-      const term = cc * Math.pow(z, kAcc);
-      S += term;
-      partials.push(prefactor * factor * S - shift);
-      terms = kAcc + 1;
-      if (Math.abs(term) < epsilon && kAcc > 2) break;
-    }
-    x1 = prefactor * factor * S;
-  } else {
-    let cc = 1;
-    let kIdx = 0;
-    for (let kAcc = 0; kAcc < maxTerms; kAcc++) {
-      while (kIdx < 2 * kAcc) {
-        cc *= (1 / 3 - kIdx) / (kIdx + 1);
-        kIdx++;
-      }
-      const term = cc * Math.pow(z, kAcc);
-      S += term;
-      partials.push(prefactor * S - shift);
-      terms = kAcc + 1;
-      if (Math.abs(term) < epsilon && kAcc > 2) break;
-    }
-    x1 = prefactor * S;
-  }
-
-  const root1 = x1 - shift;
-  trace.push(...partials);
-
-  // Stabilized deflation Eq. (51)–(53)
-  const R = B * B - 4 * A * C - 2 * A * B * root1 - 3 * A * A * root1 * root1;
-  const roots: Complex[] = [{ re: root1, im: 0 }];
-  if (R >= 0) {
-    const sgn = Math.sign(B + A * root1) || 1;
-    const Gamma = -0.5 * (B + A * root1 + sgn * Math.sqrt(R));
-    if (Math.abs(Gamma) > 1e-18) {
-      const x2 = Gamma / A;
-      const x3 = (C + B * root1 + A * root1 * root1) / Gamma;
-      roots.push({ re: x2, im: 0 });
-      roots.push({ re: x3, im: 0 });
-    } else {
-      roots.push({ re: -(B + A * root1) / (2 * A), im: 0 });
-      roots.push({ re: -(B + A * root1) / (2 * A), im: 0 });
-    }
-  } else {
-    const b1 = B + A * root1;
-    const c1 = C + b1 * root1;
-    const disc = b1 * b1 - 4 * A * c1;
-    const s = Math.sqrt(Math.abs(disc));
-    roots.push({ re: -b1 / (2 * A), im: s / (2 * A) });
-    roots.push({ re: -b1 / (2 * A), im: -s / (2 * A) });
+  // ----- B7: Series A (Eq. 17) or Series B (Eq. 30), any sign of Δ
+  const sr = seriesRoot(q, delta, shift, ratio, epsilon, maxTerms);
+  let root1 = sr.y1 - shift;
+  const trace = [...sr.partials];
+  let polishNote = "";
+  if (sr.terms >= maxTerms) {
+    // Series did not reach epsilon (slow zone near |ratio| = 1): polish with Newton
+    const nw = solveNewton(1, B / A, C / A, D / A, epsilon, maxTerms, root1);
+    root1 = nw.roots[0].re;
+    trace.push(...nw.convergenceTrace);
+    polishNote = ` Series truncated at ${maxTerms} terms; polished with Newton.`;
   }
 
   return {
-    method: useA ? "Fernández Molina (Series A)" : "Fernández Molina (Series B)",
-    roots,
-    iterations: terms,
+    method: sr.useA ? "Fernández Molina (Series A, Eq. 17)" : "Fernández Molina (Series B, Eq. 30)",
+    roots: deflateStable(A, B, C, D, root1),
+    iterations: sr.terms,
     convergenceTrace: trace,
-    notes: `ratio |q²/(4Δ)| = ${Math.abs((q * q) / (4 * delta)).toExponential(3)}`,
+    notes: `ratio |q²/(4Δ)| = ${Math.abs(ratio).toExponential(3)}; Δ ${delta < 0 ? "<" : ">"} 0; other roots from Eqs. (48)–(53).${polishNote}`,
   };
 }
 

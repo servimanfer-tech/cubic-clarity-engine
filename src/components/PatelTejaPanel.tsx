@@ -12,6 +12,7 @@ import {
   type BenchmarkReport,
   FM_TOLERANCE_PCT,
   CONSENSUS_TOLERANCE_PCT,
+  FM_V_ROOT_TOLERANCE_PCT,
 } from "@/lib/patelTejaBenchmark";
 
 const fmtSmart = (v: number) => {
@@ -80,8 +81,8 @@ export const PatelTejaPanel = () => {
           <p className="text-sm text-muted-foreground">
             Click <span className="font-medium">Run Patel-Teja benchmark</span> to reproduce
             the three published cases (Z, ρ, V) using Fernández Molina, Cardano and Newton-Raphson.
-            Tolerance: FM &lt; {FM_TOLERANCE_PCT}% on case ρ; FM↔Cardano consensus &lt; {CONSENSUS_TOLERANCE_PCT}%
-            on the IEEE-754-limited cases.
+            Tolerance: FM must match the paper within {FM_TOLERANCE_PCT}% (Z, ρ) and {FM_V_ROOT_TOLERANCE_PCT}% (V);
+            Cardano is expected to fail on Z and V, as in the paper.
           </p>
         ) : (
           <>

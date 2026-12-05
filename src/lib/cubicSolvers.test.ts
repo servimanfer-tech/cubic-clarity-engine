@@ -149,3 +149,46 @@ describe("Helpers", () => {
     expect(Math.abs(y * y * y + p * y + q)).toBeLessThan(1e-10);
   });
 });
+
+describe("Δ<0 uses the paper's series (Eq. 17 / 30), not Viète", () => {
+  it("three real roots go through Series A or B", () => {
+    const r = solveFernandezMolina(1, 0, -7, 6);
+    expect(r.method).toMatch(/Series (A|B)/);
+  });
+
+  it("ill-conditioned x³+10⁶x²+x−10⁻⁶: small roots are correct (product −D/A)", () => {
+    const r = solveFernandezMolina(1, 1e6, 1, -1e-6);
+    const reals = sortReals(r.roots);
+    // Exact roots (mpmath, 40 digits). Before the fix the small pair was off by ~125 %.
+    const exact = [-999999.999999, -1.6180339887517892e-6, 6.180339887497893e-7];
+    exact.forEach((v, i) => expect(Math.abs(reals[i] - v) / Math.abs(v)).toBeLessThan(1e-5));
+  });
+
+  it("2,000 random cubics satisfy the polynomial", () => {
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    for (let i = 0; i < 2000; i++) {
+      const A = (rnd() < 0.5 ? -1 : 1) * Math.pow(10, rnd() * 6 - 3);
+      const B = rnd() * 20 - 10, C = rnd() * 20 - 10, D = rnd() * 20 - 10;
+      const r = solveFernandezMolina(A, B, C, D);
+      for (const z of r.roots) {
+        const zz = Math.hypot(z.re, z.im);
+        const scale = Math.abs(A) * zz ** 3 + Math.abs(B) * zz ** 2 + Math.abs(C) * zz + Math.abs(D);
+        expect(residual(A, B, C, D, z)).toBeLessThanOrEqual(1e-8 * scale);
+      }
+    }
+  });
+});
+
+describe("Fernández Molina: zero root and extreme scales", () => {
+  it("x³ + x² − 10x keeps the two non-zero roots", () => {
+    const got = solveFernandezMolina(1, 1, -10, 0).roots.map((z) => z.re).sort((a, b) => a - b);
+    [-3.7015621187164243, 0, 2.7015621187164243].forEach((w, i) => expect(Math.abs(got[i] - w)).toBeLessThan(1e-9));
+  });
+
+  it("x³ − 1e-30 is not a triple root", () => {
+    const r = solveFernandezMolina(1, 0, 0, -1e-30).roots;
+    expect(r.some((z) => z.im === 0 && Math.abs(z.re - 1e-10) < 1e-19)).toBe(true);
+    expect(r.filter((z) => z.im !== 0).length).toBe(2);
+  });
+});

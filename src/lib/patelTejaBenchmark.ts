@@ -2,21 +2,18 @@
 // Reproduces the published test set at T = 95.4 K, P = 1.22e-2 Pa.
 // Source: AIP Advances 12, 045002 (2022). DOI: 10.1063/5.0073851
 //
-// IEEE-754 PRECISION NOTE
-// -----------------------
-// The polynomial coefficients of cases Z and V are extremely ill-conditioned:
-// the published "expected" roots (Z: 8.77e-10, V: 1.0626) are NOT representable
-// roots of those polynomials when evaluated in double precision — for case Z,
-// f(8.77e-10) ≈ −4.4e-26, which is below the noise floor for the coefficient
-// magnitudes (|D| ~ 2.4e-17). The original paper relies on extended-precision
-// arithmetic to recover those values.
-//
-// This benchmark therefore validates two complementary claims:
-//   (A) Paper-fidelity: how close FM gets to the published value, using ONLY
-//       IEEE-754 doubles. We report the gap honestly.
-//   (B) Cross-method consistency: FM, Cardano and Newton must agree on the
-//       physically meaningful (smallest positive real) root within machine
-//       precision. This is the test that is *strictly* enforced.
+// HOW THE CASES ARE SOLVED
+// -------------------------
+// All three cases have Δ < 0 and |4Δ/q²| < 1, so — as in the paper — FM uses
+// the real series of Eq. (30), then the deflation of Eqs. (48)–(53) with
+// c = −D/x₁. In IEEE-754 double, Δ keeps only ~2 digits for Z and V
+// (q²/4 and p³/27 nearly cancel), but the series only needs 4Δ/q² ≈ −5e−15,
+// so only its first terms matter and FM reproduces the paper's roots:
+//   Z: 8.7654910e−10 (paper 8.765491017508983e−10)
+//   ρ: 0.94106375460221 (paper 0.9410637546022087)
+//   V: 1.06262699 (paper 1.062627261021974; a 60-digit solve of the same
+//      coefficients gives 1.062627002211862)
+// Cardano in double still fails on Z and V, exactly as the paper reports.
 
 import {
   depress,
@@ -71,8 +68,8 @@ export const PATEL_TEJA_CASES: PatelTejaCase[] = [
     label: "Z — compressibility factor",
     description:
       "Patel–Teja EoS, propylene at 95.4 K, 1.22×10⁻² Pa. Cardano FAILS in paper. " +
-      "Coefficients ill-conditioned: |D|≈2.4e-17 makes the published 8.77e-10 root " +
-      "unrepresentable in IEEE-754; double-precision floor is ~1.4e-8.",
+      "Coefficients differ by 8–9 orders of magnitude; FM (Eq. 30 + Eqs. 48–53) " +
+      "recovers the 8.77e-10 root in double precision.",
     A: 1,
     B: -0.999999999563044,
     C: 2.80442339001912e-8,
@@ -84,7 +81,7 @@ export const PATEL_TEJA_CASES: PatelTejaCase[] = [
     paperErrorFM: 6.495e-9,
     paperErrorCardano: 1.071e4,
     rootSelector: "smallest-positive-real",
-    doublePrecisionLimited: true,
+    doublePrecisionLimited: false,
   },
   {
     id: "rho",
@@ -107,7 +104,7 @@ export const PATEL_TEJA_CASES: PatelTejaCase[] = [
     description:
       "Patel–Teja EoS, propylene at 95.4 K, 1.22×10⁻² Pa. Cardano FAILS in paper. " +
       "Coefficient magnitudes span ~10¹⁰; q²/4 and p³/27 cancel (~4.35e51 each), so Δ " +
-      "loses ~14 digits in double precision. FM is ratio-robust and converges to the paper root.",
+      "loses ~14 digits in double precision. FM only needs 4Δ/q² and converges to the paper root.",
     A: 1,
     B: -1.212284923269059e9,
     C: 4.121478037063378e10,
@@ -119,25 +116,25 @@ export const PATEL_TEJA_CASES: PatelTejaCase[] = [
     paperErrorFM: 1.685e-7,
     paperErrorCardano: 1.081e4,
     rootSelector: "closest-to-expected",
-    doublePrecisionLimited: true,
+    doublePrecisionLimited: false,
     paperP: -4.898782038470424e17,
     paperQ: -1.319715412844151e26,
     paperDelta: -2.031529423171598e37,
     paperRatio4DeltaOverQ2: -4.665761448845184e-15,
     technicalNote:
       "In double precision, polynomial V is severely ill-conditioned: Δ loses ~14 digits to catastrophic cancellation (q²/4 ≈ p³/27 ≈ 4.35e51). " +
-      "Newton-Raphson converges to 1.0626 from seeds near 1, where f(x)=0 exactly in IEEE-754 — but this is a spurious zero: the triplet does not satisfy Vieta's relations. " +
-      "FM and Cardano (Viète) produce a different triplet, internally consistent but equally artifactual. " +
-      "This case requires extended precision (≥128-bit) to be solved correctly. The paper computed it outside double precision.",
+      "The series of Eq. (30) only needs 4Δ/q² ≈ −4.9e−15 (the paper: −4.67e−15), so its first terms already fix x₁. " +
+      "The physical root then comes from Eqs. (48)–(53) with c = −D/x₁, which avoids cancellation: FM gives 1.0626270, " +
+      "within 2.5e−7 of the paper and 7e−9 of a 60-digit reference solve. Cardano in double still fails, as in the paper.",
   },
 ];
 
-// Strict tolerance for paper-fidelity (case ρ only)
+// Strict tolerance for paper-fidelity (Z and ρ)
 export const FM_TOLERANCE_PCT = 1e-5;
 // Cross-method consistency tolerance: FM, Cardano, Newton must agree on the
 // double-precision physical root within this %.
 export const CONSENSUS_TOLERANCE_PCT = 1e-3;
-// Tolerance for FM root vs paper on V (Δ extended-prec-limited but FM is ratio-robust).
+// Tolerance for FM root vs paper on V (the paper's last digits differ from an exact solve).
 export const FM_V_ROOT_TOLERANCE_PCT = 1e-4;
 // Threshold above which Cardano is considered to have "failed" in the paper sense.
 export const CARDANO_FAIL_THRESHOLD_PCT = 1e3;
@@ -248,17 +245,20 @@ export function runPatelTejaValidation(): BenchmarkReport {
 
       let pass: boolean;
       let failExpected = false;
+      // FM must reproduce the paper's value; V's published digits differ from
+      // an exact solve of its coefficients at ~2.4e-5 %, hence its looser bound.
+      const fmTol = tc.id === "V" ? FM_V_ROOT_TOLERANCE_PCT : FM_TOLERANCE_PCT;
 
-      if (name === "Cardano" && tc.cardanoFailsInPaper && tc.doublePrecisionLimited) {
+      if (name === "Fernández Molina") {
+        pass = errFM < fmTol;
+      } else if (name === "Cardano" && tc.cardanoFailsInPaper) {
+        // Paper Table II: Cardano fails here. "Pass" = the failure is reproduced.
         failExpected = true;
-        pass = errCons < CONSENSUS_TOLERANCE_PCT;
+        pass = errFM > 1;
       } else if (tc.doublePrecisionLimited) {
-        // FM/Newton: cannot reproduce paper value reliably (Δ extended-prec-limited);
-        // require consensus among closed-form solvers (FM↔Cardano).
         pass = errCons < CONSENSUS_TOLERANCE_PCT;
       } else {
-        if (name === "Fernández Molina") pass = errFM < FM_TOLERANCE_PCT;
-        else pass = errCons < CONSENSUS_TOLERANCE_PCT;
+        pass = errFM < FM_V_ROOT_TOLERANCE_PCT || errCons < CONSENSUS_TOLERANCE_PCT;
       }
 
       return {
