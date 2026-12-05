@@ -418,10 +418,15 @@ export function maxRelRootDifference(setA: Complex[], setB: Complex[]): number {
     let bestIdx = -1;
     for (let j = 0; j < setB.length; j++) {
       if (used.has(j)) continue;
-      // Round-off allowance of a few ulps of the largest root, so an exact 0
-      // vs ±2e-16 is not reported as a 100 % difference.
-      const excess = Math.max(0, rootDifference(ra, setB[j]) - allowance);
-      const d = excess / Math.max(Math.hypot(setB[j].re, setB[j].im), floor);
+      // Round-off allowance of a few ulps of the largest root, only for a
+      // reference root that is (numerically) zero, so an exact 0 vs ±2e-16 is
+      // not reported as a 100 % difference. A nonzero root is compared purely
+      // relative to itself, so a small root that is wrong in the 5th digit
+      // (e.g. 6.1805e-7 vs 6.1803e-7 next to a root of 1e6) is still reported.
+      const refAbs = Math.hypot(setB[j].re, setB[j].im);
+      const allow = refAbs <= allowance ? allowance : 8 * Number.EPSILON * refAbs;
+      const excess = Math.max(0, rootDifference(ra, setB[j]) - allow);
+      const d = excess / Math.max(refAbs, floor);
       if (d < best) { best = d; bestIdx = j; }
     }
     if (bestIdx >= 0) used.add(bestIdx);
