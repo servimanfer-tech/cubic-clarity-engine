@@ -8,12 +8,14 @@
 // the real series of Eq. (30), then the deflation of Eqs. (48)–(53) with
 // c = −D/x₁. In IEEE-754 double, Δ keeps only ~2 digits for Z and V
 // (q²/4 and p³/27 nearly cancel), but the series only needs 4Δ/q² ≈ −5e−15,
-// so only its first terms matter and FM reproduces the paper's roots:
-//   Z: 8.7654910e−10 (paper 8.765491017508983e−10)
-//   ρ: 0.94106375460221 (paper 0.9410637546022087)
-//   V: 1.06262699 (paper 1.062627261021974; a 60-digit solve of the same
-//      coefficients gives 1.062627002211862)
-// Cardano in double still fails on Z and V, exactly as the paper reports.
+// so only its first terms matter. After the final Newton polish FM matches a
+// 60-digit solve of the same coefficients:
+//   Z: 8.76549103412e−10 (paper 8.765491017508983e−10, same to 8 digits)
+//   ρ: 0.941063754602209 (paper 0.9410637546022087)
+//   V: 1.062627002211862 (paper 1.062627261021974: the paper's last digits
+//      differ slightly from the exact root of its own coefficients)
+// Cardano in double still fails on Z and V, as the paper reports (Table II),
+// though with different wrong digits (they depend on the operation order).
 
 import {
   depress,
@@ -88,7 +90,7 @@ export const PATEL_TEJA_CASES: PatelTejaCase[] = [
     label: "ρ — reduced density",
     description: "Patel–Teja EoS, propylene. Cardano works correctly here.",
     A: 1,
-    B: -0.971426613722,
+    B: -0.9714266137223527, // Table I, all digits (a truncated value moves the root in the 11th digit)
     C: 2.857338622910670e-2,
     D: -2.356986025368972e-11,
     expectedFM: 0.9410637546022087,
@@ -124,8 +126,9 @@ export const PATEL_TEJA_CASES: PatelTejaCase[] = [
     technicalNote:
       "In double precision, polynomial V is severely ill-conditioned: Δ loses ~14 digits to catastrophic cancellation (q²/4 ≈ p³/27 ≈ 4.35e51). " +
       "The series of Eq. (30) only needs 4Δ/q² ≈ −4.9e−15 (the paper: −4.67e−15), so its first terms already fix x₁. " +
-      "The physical root then comes from Eqs. (48)–(53) with c = −D/x₁, which avoids cancellation: FM gives 1.0626270, " +
-      "within 2.5e−7 of the paper and 7e−9 of a 60-digit reference solve. Cardano in double still fails, as in the paper.",
+      "The physical root then comes from Eqs. (48)–(53) with c = −D/x₁, which avoids cancellation: FM gives 1.062627002, " +
+      "the same as a 60-digit solve of these coefficients. The paper prints 1.062627261: its last digits differ slightly " +
+      "from the exact root (2.4e−7 relative). Cardano in double still fails, as in the paper.",
   },
 ];
 
