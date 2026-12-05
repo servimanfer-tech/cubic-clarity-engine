@@ -160,7 +160,7 @@ describe("Δ<0 uses the paper's series (Eq. 17 / 30), not Viète", () => {
     const r = solveFernandezMolina(1, 1e6, 1, -1e-6);
     const reals = sortReals(r.roots);
     // Exact roots (mpmath, 40 digits). Before the fix the small pair was off by ~125 %.
-    const exact = [-999999.999999, -1.6180339887517893e-6, 6.180339887497893e-7];
+    const exact = [-999999.999999, -1.6180339887517892e-6, 6.180339887497893e-7];
     exact.forEach((v, i) => expect(Math.abs(reals[i] - v) / Math.abs(v)).toBeLessThan(1e-5));
   });
 
