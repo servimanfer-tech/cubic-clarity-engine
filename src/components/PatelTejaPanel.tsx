@@ -11,7 +11,6 @@ import {
   runPatelTejaValidation,
   type BenchmarkReport,
   FM_TOLERANCE_PCT,
-  CONSENSUS_TOLERANCE_PCT,
   FM_V_ROOT_TOLERANCE_PCT,
 } from "@/lib/patelTejaBenchmark";
 
@@ -97,7 +96,6 @@ export const PatelTejaPanel = () => {
                   <TableHead>Result</TableHead>
                   <TableHead>Paper value</TableHead>
                   <TableHead className="text-right">Error vs paper</TableHead>
-                  <TableHead className="text-right">Error vs consensus</TableHead>
                   <TableHead className="text-right">Iter / terms</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
@@ -120,19 +118,16 @@ export const PatelTejaPanel = () => {
                         </TableCell>
                       ) : null}
                       <TableCell className="font-medium">{m.method}</TableCell>
-                      <TableCell className="font-mono text-xs">{fmtSmart(m.picked)}</TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="font-mono text-xs" translate="no">{fmtSmart(m.picked)}</TableCell>
+                      <TableCell className="font-mono text-xs" translate="no">
                         {m.method === "Cardano" && cr.case.expectedCardano !== undefined
                           ? fmtSmart(cr.case.expectedCardano)
                           : fmtSmart(cr.case.expectedFM)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right font-mono text-xs" translate="no">
                         {fmtPct(m.errorVsPaperFM_pct)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
-                        {fmtPct(m.errorVsConsensus_pct)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right font-mono text-xs" translate="no">
                         {m.iterations}
                       </TableCell>
                       <TableCell>
@@ -141,11 +136,11 @@ export const PatelTejaPanel = () => {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px] cursor-help">
-                                  <AlertTriangle className="h-3 w-3" /> Double-precision limitation
+                                  <AlertTriangle className="h-3 w-3" /> Fails, as in the paper
                                 </Badge>
                               </TooltipTrigger>
                               <TooltipContent side="left" className="max-w-xs">
-                                In this case the classical method is affected by catastrophic cancellation and the finite precision of IEEE-754 (this is not a mathematical failure of the method, but a limitation of double-precision arithmetic on ill-conditioned coefficients).
+                                The paper (Table II) reports that Cardano's formula gives a wrong root here: catastrophic cancellation in double precision. Reproducing that failure is part of the benchmark.
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -162,12 +157,12 @@ export const PatelTejaPanel = () => {
                     </TableRow>
                   )),
                   <TableRow key={`${cr.case.id}-diag`} className="bg-muted/30">
-                    <TableCell colSpan={8} className="py-2">
+                    <TableCell colSpan={7} className="py-2">
                       <div className="space-y-1 text-[11px]">
                         <div className="font-medium text-foreground">
                           Numerical Diagnostics (case {cr.case.id})
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0.5 font-mono">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0.5 font-mono" translate="no">
                           <div>
                             p = {fmtSmart(cr.diagnostics.p)}
                             {cr.case.paperP !== undefined && (
@@ -215,19 +210,17 @@ export const PatelTejaPanel = () => {
 
             <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t border-border">
               <p>
-                <span className="font-medium text-foreground">IEEE-754 disclosure.</span>{" "}
-                Cases <span className="font-mono">Z</span> and <span className="font-mono">V</span>{" "}
-                are flagged double-precision-limited: the published roots
-                ({" "}
-                <span className="font-mono">8.77e-10</span>,{" "}
-                <span className="font-mono">1.0626</span>) lie below the round-off floor of their
-                polynomials when evaluated in double precision (<code>f(expected)</code> is dominated by
-                cancellation noise). All three solvers therefore converge to the same
-                double-precision root and the test enforces FM↔Cardano agreement instead of paper
-                fidelity. Reproducing the literal paper values requires extended-precision arithmetic.
+                <span className="font-medium text-foreground">How to read this.</span>{" "}
+                Cases <span className="font-mono" translate="no">Z</span> and <span className="font-mono" translate="no">V</span>{" "}
+                are severely ill-conditioned: q²/4 and p³/27 almost cancel, so Δ keeps only a couple of
+                correct digits in double precision. Fernández Molina still reproduces the paper because
+                Eq. (30) only needs the ratio 4Δ/q², and the physical root then comes from the deflation
+                of Eqs. (48)–(53), which avoids the cancellation. Cardano fails on Z and V exactly as the
+                paper reports (Table II). Newton-Raphson, started from the inflection point, converges to
+                an inaccurate root on Z and is marked FAIL.
               </p>
               <p>
-                Case <span className="font-mono">ρ</span> is well-conditioned and is enforced at full
+                Case <span className="font-mono" translate="no">ρ</span> is well-conditioned and is enforced at full
                 paper fidelity (FM error &lt; {FM_TOLERANCE_PCT}%).
               </p>
             </div>

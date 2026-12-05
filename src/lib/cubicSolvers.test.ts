@@ -5,6 +5,7 @@ import {
   solveNewton,
   depress,
   isReal,
+  maxRelRootDifference,
   type Complex,
 } from "@/lib/cubicSolvers";
 
@@ -161,7 +162,7 @@ describe("Δ<0 uses the paper's series (Eq. 17 / 30), not Viète", () => {
     const reals = sortReals(r.roots);
     // Exact roots (mpmath, 40 digits). Before the fix the small pair was off by ~125 %.
     const exact = [-999999.999999, -1.6180339887517892e-6, 6.180339887497893e-7];
-    exact.forEach((v, i) => expect(Math.abs(reals[i] - v) / Math.abs(v)).toBeLessThan(1e-5));
+    exact.forEach((v, i) => expect(Math.abs(reals[i] - v) / Math.abs(v)).toBeLessThan(1e-12));
   });
 
   it("2,000 random cubics satisfy the polynomial", () => {
@@ -190,5 +191,23 @@ describe("Fernández Molina: zero root and extreme scales", () => {
     const r = solveFernandezMolina(1, 0, 0, -1e-30).roots;
     expect(r.some((z) => z.im === 0 && Math.abs(z.re - 1e-10) < 1e-19)).toBe(true);
     expect(r.filter((z) => z.im !== 0).length).toBe(2);
+  });
+});
+
+describe("comparator: per-root relative difference", () => {
+  it("flags Cardano's wrong small roots on x³+10⁶x²+x−10⁻⁶ (hidden by an absolute diff)", () => {
+    const fm = solveFernandezMolina(1, 1e6, 1, -1e-6).roots;
+    const cd = solveCardano(1, 1e6, 1, -1e-6).roots;
+    expect(maxRelRootDifference(cd, fm)).toBeGreaterThan(0.1);
+    expect(maxRelRootDifference(fm, fm)).toBe(0);
+  });
+
+  it("does not flag round-off around an exact zero root", () => {
+    const cases: [number, number, number, number][] = [[1, 0, -1, 0], [1, 1, -10, 0]];
+    for (const co of cases) {
+      const fm = solveFernandezMolina(...co).roots;
+      expect(maxRelRootDifference(solveCardano(...co).roots, fm)).toBeLessThan(1e-5);
+      expect(maxRelRootDifference(solveNewton(...co).roots, fm)).toBeLessThan(1e-5);
+    }
   });
 });
