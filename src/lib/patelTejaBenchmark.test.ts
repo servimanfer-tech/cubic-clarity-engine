@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   runPatelTejaValidation,
   FM_TOLERANCE_PCT,
-  CONSENSUS_TOLERANCE_PCT,
+  FM_V_ROOT_TOLERANCE_PCT,
   PATEL_TEJA_CASES,
 } from "@/lib/patelTejaBenchmark";
 
@@ -26,31 +26,25 @@ describe("Patel-Teja propylene benchmark — Fernández Molina et al. (2022), Ta
         expect(Number.isFinite(fm.picked)).toBe(true);
       });
 
-      it(`FM and Cardano agree within ${CONSENSUS_TOLERANCE_PCT}% (IEEE-754 consensus)`, () => {
-        expect(fm.errorVsConsensus_pct).toBeLessThan(CONSENSUS_TOLERANCE_PCT);
-        expect(cd.errorVsConsensus_pct).toBeLessThan(CONSENSUS_TOLERANCE_PCT);
+      it("FM uses the paper's Eq. (30) series (Δ<0, |4Δ/q²|<1)", () => {
+        expect(cr.diagnostics.delta).toBeLessThan(0);
+        expect(fm.raw.method).toMatch(/Series B, Eq\. 30/);
       });
 
       it("Newton-Raphson converges (informational)", () => {
         expect(Number.isFinite(nw.picked)).toBe(true);
       });
 
-      if (!tc.doublePrecisionLimited) {
-        it(`FM reproduces the paper value (rel. error < ${FM_TOLERANCE_PCT}%)`, () => {
-          expect(fm.errorVsPaperFM_pct).toBeLessThan(FM_TOLERANCE_PCT);
-          expect(fm.pass).toBe(true);
-        });
-      } else {
-        it("FM is double-precision-limited vs the paper (gap is recorded honestly)", () => {
-          // We don't claim paper fidelity here — only that the gap is finite and reported.
-          expect(Number.isFinite(fm.errorVsPaperFM_pct)).toBe(true);
-          expect(fm.pass).toBe(true); // pass via consensus, not paper fidelity
-        });
-      }
+      it("FM reproduces the paper value", () => {
+        const tol = tc.id === "V" ? FM_V_ROOT_TOLERANCE_PCT : FM_TOLERANCE_PCT;
+        expect(fm.errorVsPaperFM_pct).toBeLessThan(tol);
+        expect(fm.pass).toBe(true);
+      });
 
       if (tc.cardanoFailsInPaper) {
-        it("Cardano is flagged as failing-in-paper for this case", () => {
+        it("Cardano fails here, as reported in the paper (Table II)", () => {
           expect(cd.failExpected).toBe(true);
+          expect(cd.errorVsPaperFM_pct).toBeGreaterThan(1);
         });
       }
     });
