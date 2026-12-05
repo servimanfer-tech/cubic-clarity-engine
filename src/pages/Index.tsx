@@ -16,6 +16,7 @@ import {
 } from "@/lib/cubicSolvers";
 import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser, ExternalLink, GraduationCap, BookOpen, Link as LinkIcon, FileText, FileDown } from "lucide-react";
 import { PatelTejaPanel } from "@/components/PatelTejaPanel";
+import { QuarticPanel } from "@/components/QuarticPanel";
 import authorPhoto from "@/assets/author-fernandez-molina.jpg.asset.json";
 import { exportAsPdf, exportAsTxt } from "@/lib/exportResults";
 
@@ -534,6 +535,9 @@ const Index = () => {
             </CardContent>
           </Card>
         )}
+
+        {/* Quartic: modern version of Ramón's 2006 QuickBASIC program */}
+        <QuarticPanel />
 
         {/* Technical fidelity block */}
         <Card>
