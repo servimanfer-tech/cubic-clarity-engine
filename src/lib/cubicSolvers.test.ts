@@ -179,3 +179,16 @@ describe("Δ<0 uses the paper's series (Eq. 17 / 30), not Viète", () => {
     }
   });
 });
+
+describe("Fernández Molina: zero root and extreme scales", () => {
+  it("x³ + x² − 10x keeps the two non-zero roots", () => {
+    const got = solveFernandezMolina(1, 1, -10, 0).roots.map((z) => z.re).sort((a, b) => a - b);
+    [-3.7015621187164243, 0, 2.7015621187164243].forEach((w, i) => expect(Math.abs(got[i] - w)).toBeLessThan(1e-9));
+  });
+
+  it("x³ − 1e-30 is not a triple root", () => {
+    const r = solveFernandezMolina(1, 0, 0, -1e-30).roots;
+    expect(r.some((z) => z.im === 0 && Math.abs(z.re - 1e-10) < 1e-19)).toBe(true);
+    expect(r.filter((z) => z.im !== 0).length).toBe(2);
+  });
+});

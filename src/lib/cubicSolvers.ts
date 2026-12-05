@@ -162,9 +162,7 @@ export const FM_TOL_CURVE = 1e-12;
 // Quadratic A x² + b x + c with b = B + A x₁ and c = A x₁² + B x₁ + C = −D/x₁
 // (identity stated below Eq. 48). −D/x₁ avoids the cancellation that destroys
 // small roots (Patel-Teja Z and V).
-function deflateStable(A: number, B: number, C: number, D: number, root1: number): Complex[] {
-  const b = B + A * root1;
-  const c = root1 !== 0 ? -D / root1 : C + B * root1 + A * root1 * root1;
+function quadraticAfter(A: number, b: number, c: number, root1: number): Complex[] {
   const R = b * b - 4 * A * c;
   const roots: Complex[] = [{ re: root1, im: 0 }];
   if (R >= 0) {
@@ -183,6 +181,31 @@ function deflateStable(A: number, B: number, C: number, D: number, root1: number
     roots.push({ re: -b / (2 * A), im: -s / (2 * A) });
   }
   return roots;
+}
+
+function relResidual(A: number, B: number, C: number, D: number, z: Complex): number {
+  // Horner in complex arithmetic
+  let re = A, im = 0;
+  for (const k of [B, C, D]) {
+    const nr = re * z.re - im * z.im + k;
+    im = re * z.im + im * z.re;
+    re = nr;
+  }
+  const m = Math.hypot(z.re, z.im);
+  const scale = Math.abs(A) * m ** 3 + Math.abs(B) * m * m + Math.abs(C) * m + Math.abs(D);
+  const f = Math.hypot(re, im);
+  return scale > 0 ? f / scale : f;
+}
+
+// −D/x₁ breaks down when x₁ is a tiny approximation of a zero root (D ≈ 0),
+// so both forms of c are tried and the one with the smaller residual is kept.
+function deflateStable(A: number, B: number, C: number, D: number, root1: number): Complex[] {
+  const b = B + A * root1;
+  const syn = quadraticAfter(A, b, C + B * root1 + A * root1 * root1, root1);
+  if (root1 === 0) return syn;
+  const div = quadraticAfter(A, b, -D / root1, root1);
+  const err = (rs: Complex[]) => Math.max(...rs.slice(1).map((z) => relResidual(A, B, C, D, z)));
+  return err(div) <= err(syn) ? div : syn;
 }
 
 // Real root y₁ of y³ + py + q = 0 from Series A (Eq. 17) or Series B (Eq. 30).
@@ -214,10 +237,34 @@ function seriesRoot(
   return { y1: prefactor * factor * S, partials, terms, useA };
 }
 
+// Exponent k with 2^k ≈ size of the roots: max(|B/A|, |C/A|^½, |D/A|^⅓).
+// x = 2^k·y is exact in binary floating point, so the fixed thresholds below
+// (FM_TOL_P, FM_TOL_Q, FM_TOL_CURVE) act relative to the polynomial's scale.
+function rootScale(A: number, B: number, C: number, D: number): number {
+  const S = Math.max(Math.abs(B / A), Math.sqrt(Math.abs(C / A)), Math.cbrt(Math.abs(D / A)));
+  if (S === 0 || !Number.isFinite(S)) return 0;
+  return Math.floor(Math.log2(S)) + 1;
+}
+
 export function solveFernandezMolina(
   A: number, B: number, C: number, D: number,
   epsilon = 1e-12,
   maxTerms = 200,
+): SolveResult {
+  const k = rootScale(A, B, C, D);
+  if (k === 0) return solveFMCore(A, B, C, D, epsilon, maxTerms);
+  const s = 2 ** k;
+  const r = solveFMCore(A, B / s, C / (s * s), D / (s * s * s), epsilon, maxTerms);
+  return {
+    ...r,
+    roots: r.roots.map((z) => ({ re: z.re * s, im: z.im * s })),
+    convergenceTrace: r.convergenceTrace.map((t) => t * s),
+  };
+}
+
+function solveFMCore(
+  A: number, B: number, C: number, D: number,
+  epsilon: number, maxTerms: number,
 ): SolveResult {
   const { p, q, delta, shift } = depress(A, B, C, D);
 
@@ -274,7 +321,7 @@ export function solveFernandezMolina(
   }
 
   // ----- B4: special curve p³ + 27q²/2 = 0  (Eq. 37 + 58)
-  if (Math.abs(curve) / Math.max(1, pAbs ** 3, qAbs * qAbs) < FM_TOL_CURVE) {
+  if (Math.abs(curve) / Math.max(pAbs ** 3, 13.5 * qAbs * qAbs) < FM_TOL_CURVE) {
     const qOver4 = q / 4;
     const c = Math.sign(qOver4) * Math.cbrt(Math.abs(qOver4));
     const y1 = -c * (1 + Math.sqrt(3));
@@ -294,7 +341,7 @@ export function solveFernandezMolina(
   //   series seeds Newton-Raphson (practical addition, not in the paper)
   if (Math.abs(Math.abs(ratio) - 1) < FM_BUFFER_DELTA) {
     const seed = seriesRoot(q, delta, shift, ratio, epsilon, 60);
-    const nw = solveNewton(A, B, C, D, epsilon, 200, seed.y1 - shift);
+    const nw = solveNewton(1, B / A, C / A, D / A, epsilon, 200, seed.y1 - shift);
     return {
       ...nw,
       method: "Fernández Molina (BUFFER fallback: Newton, |ratio|≈1)",
@@ -309,7 +356,7 @@ export function solveFernandezMolina(
   let polishNote = "";
   if (sr.terms >= maxTerms) {
     // Series did not reach epsilon (slow zone near |ratio| = 1): polish with Newton
-    const nw = solveNewton(A, B, C, D, epsilon, maxTerms, root1);
+    const nw = solveNewton(1, B / A, C / A, D / A, epsilon, maxTerms, root1);
     root1 = nw.roots[0].re;
     trace.push(...nw.convergenceTrace);
     polishNote = ` Series truncated at ${maxTerms} terms; polished with Newton.`;

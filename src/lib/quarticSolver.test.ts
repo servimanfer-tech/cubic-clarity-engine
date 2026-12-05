@@ -70,3 +70,28 @@ describe("solveQuartic (Ramón 2006 method + Fernández Molina resolvent)", () =
     expect(bad).toBe(0);
   });
 });
+
+describe("zero roots and extreme scales", () => {
+  it("x⁴ + 1e-12 has four roots of modulus 1e-3", () => {
+    for (const e of [1e-12, 1e-20, 1e20]) {
+      solveQuartic(1, 0, 0, 0, e).roots.forEach((z) =>
+        expect(Math.abs(Math.hypot(z.re, z.im) - e ** 0.25)).toBeLessThan(1e-9 * e ** 0.25));
+    }
+  });
+
+  it("2000 random quartics at scales 1e-12…1e12", () => {
+    let seed = 99;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+    let bad = 0;
+    for (let k = 0; k < 2000; k++) {
+      const s = 10 ** (rnd() * 24 - 12);
+      const co = [0, 1, 2, 3, 4].map((i) => (rnd() * 2 - 1) * s ** i);
+      if (co[0] === 0) co[0] = 1;
+      const roots = solveQuartic(co[0], co[1], co[2], co[3], co[4]).roots;
+      const R = Math.max(...roots.map((z) => Math.hypot(z.re, z.im))) || 1;
+      const scale = co.reduce((acc, a, i) => acc + Math.abs(a) * R ** (4 - i), 0);
+      for (const z of roots) if (evalQ(co, z) > 1e-9 * scale) bad++;
+    }
+    expect(bad).toBe(0);
+  });
+});

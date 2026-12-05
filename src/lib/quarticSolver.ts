@@ -109,10 +109,23 @@ export function solveQuartic(
   for (const L of cands) {
     const z6 = b * b - 4 * L;
     const z7 = (c - L) ** 2 - 4 * e;
-    const scale = Math.max(1, b * b, Math.abs(L), (c - L) ** 2, Math.abs(e));
-    const neg = Math.max(0, -z6, -z7) / scale;
+    // Feasibility relative to each discriminant's own terms (no absolute floor).
+    const neg6 = z6 < 0 ? -z6 / Math.max(b * b, 4 * Math.abs(L)) : 0;
+    const neg7 = z7 < 0 ? -z7 / Math.max((c - L) ** 2, 4 * Math.abs(e)) : 0;
     const sp = split(b, c, d, e, L);
-    const key: [number, number] = [neg > 1e-9 ? 1 : 0, sp.err / Math.max(1, Math.abs(d), Math.abs(b * (c - L)))];
+    const [[p1, q1], [p2, q2]] = [sp.f1, sp.f2];
+    // Rebuild x⁴+bx³+cx²+dx+e from the factors and compare term by term.
+    const rebuilt: [number, number, number][] = [
+      [p1 + p2, b, Math.abs(p1) + Math.abs(p2)],
+      [q1 + q2 + p1 * p2, c, Math.abs(q1) + Math.abs(q2) + Math.abs(p1 * p2)],
+      [p1 * q2 + p2 * q1, d, Math.abs(p1 * q2) + Math.abs(p2 * q1)],
+      [q1 * q2, e, Math.abs(q1 * q2)],
+    ];
+    const err = Math.max(...rebuilt.map(([got, want, mag]) => {
+      const m = Math.max(Math.abs(want), mag);
+      return m > 0 ? Math.abs(got - want) / m : 0;
+    }));
+    const key: [number, number] = [Math.max(neg6, neg7) > 1e-9 ? 1 : 0, err];
     if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && key[1] < best.key[1])) {
       best = { key, L, f1: sp.f1, f2: sp.f2 };
     }
