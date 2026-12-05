@@ -698,7 +698,19 @@ const Index = () => {
                 <p className="text-muted-foreground">
                   He is the first author of the peer-reviewed paper{" "}
                   <em className="text-foreground">"A rapidly convergent method for solving third-order polynomials"</em>, published in{" "}
-                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The paper is open access and can be found on Google Scholar and ResearchGate.
+                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The paper is open access and is listed on his ORCID and ResearchGate profiles.
+                </p>
+                <p className="text-muted-foreground">
+                  It has been cited in later work, including{" "}
+                  <a
+                    href="https://doi.org/10.1103/9swg-ndgx"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-foreground underline underline-offset-2 hover:text-primary"
+                  >
+                    Brahma, Iles, Schérer &amp; Schutz, "Resonant axion and dark photon production in magnetic white dwarfs", Phys. Rev. D 113, 083010 (2026)
+                  </a>
+                  .
                 </p>
                 <p className="text-muted-foreground">
                   The purpose of this project is to provide an educational and interactive exploration inspired by the published research.
@@ -711,27 +723,24 @@ const Index = () => {
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    className="gap-1.5"
-                    title="ORCID profile coming soon"
-                  >
-                    <LinkIcon className="h-3.5 w-3.5" />
-                    ORCID (coming soon)
+                  <Button size="sm" variant="outline" asChild className="gap-1.5">
+                    <a href="https://orcid.org/0000-0001-8399-2647" target="_blank" rel="noopener noreferrer">
+                      <LinkIcon className="h-3.5 w-3.5" />
+                      ORCID: 0000-0001-8399-2647
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
-                    <a href="https://www.researchgate.net/profile/Ramon-Fernandez-Molina" target="_blank" rel="noopener noreferrer">
+                    <a href="https://www.researchgate.net/profile/Ramon-Alfredo-Fernandez-Molina" target="_blank" rel="noopener noreferrer">
                       <LinkIcon className="h-3.5 w-3.5" />
                       ResearchGate
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
-                    <a href="https://scholar.google.com/scholar?q=Fernandez+Molina+rapidly+convergent+third-order+polynomials" target="_blank" rel="noopener noreferrer">
+                    <a href="https://scholar.google.com/scholar?cites=18123457046644229426" target="_blank" rel="noopener noreferrer">
                       <LinkIcon className="h-3.5 w-3.5" />
-                      Google Scholar
+                      Citations on Google Scholar
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>
