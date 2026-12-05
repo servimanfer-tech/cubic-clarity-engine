@@ -201,4 +201,13 @@ describe("comparator: per-root relative difference", () => {
     expect(maxRelRootDifference(cd, fm)).toBeGreaterThan(0.1);
     expect(maxRelRootDifference(fm, fm)).toBe(0);
   });
+
+  it("does not flag round-off around an exact zero root", () => {
+    const cases: [number, number, number, number][] = [[1, 0, -1, 0], [1, 1, -10, 0]];
+    for (const co of cases) {
+      const fm = solveFernandezMolina(...co).roots;
+      expect(maxRelRootDifference(solveCardano(...co).roots, fm)).toBeLessThan(1e-5);
+      expect(maxRelRootDifference(solveNewton(...co).roots, fm)).toBeLessThan(1e-5);
+    }
+  });
 });

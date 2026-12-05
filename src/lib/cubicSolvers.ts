@@ -410,6 +410,7 @@ export function rootDifference(a: Complex, b: Complex): number {
 export function maxRelRootDifference(setA: Complex[], setB: Complex[]): number {
   const scale = Math.max(...setB.map((z) => Math.hypot(z.re, z.im)), 0);
   const floor = Math.max(scale * 1e-15, Number.MIN_VALUE);
+  const allowance = 64 * Number.EPSILON * scale;
   const used = new Set<number>();
   let maxD = 0;
   for (const ra of setA) {
@@ -417,7 +418,10 @@ export function maxRelRootDifference(setA: Complex[], setB: Complex[]): number {
     let bestIdx = -1;
     for (let j = 0; j < setB.length; j++) {
       if (used.has(j)) continue;
-      const d = rootDifference(ra, setB[j]) / Math.max(Math.hypot(setB[j].re, setB[j].im), floor);
+      // Round-off allowance of a few ulps of the largest root, so an exact 0
+      // vs ±2e-16 is not reported as a 100 % difference.
+      const excess = Math.max(0, rootDifference(ra, setB[j]) - allowance);
+      const d = excess / Math.max(Math.hypot(setB[j].re, setB[j].im), floor);
       if (d < best) { best = d; bestIdx = j; }
     }
     if (bestIdx >= 0) used.add(bestIdx);
