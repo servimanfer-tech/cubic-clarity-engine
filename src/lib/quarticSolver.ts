@@ -81,7 +81,7 @@ export function solveQuartic(
   const resolvent = solveFernandezMolina(...rc);
 
   let cands = resolvent.roots
-    .filter((r) => isReal(r, 1e-7 * Math.max(1, Math.abs(r.re))))
+    .filter((r) => isReal(r, 1e-7))
     .map((r) => r.re);
   if (cands.length === 0) {
     cands = [resolvent.roots.reduce((x, y) => (Math.abs(x.im) < Math.abs(y.im) ? x : y)).re];

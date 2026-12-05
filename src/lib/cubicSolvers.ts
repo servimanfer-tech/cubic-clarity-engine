@@ -19,8 +19,9 @@ export const fmtC = (c: Complex, digits = 12): string => {
   return `${fmtNum(c.re, digits)} ${im >= 0 ? "+" : "-"} ${fmtNum(Math.abs(im), digits)}i`;
 };
 
+// Relative test, so 1e−20 ± 1e−20i is complex and 1e10 ± 1e−3i is real.
 export function isReal(c: Complex, tol = 1e-8): boolean {
-  return Math.abs(c.im) < tol;
+  return Math.abs(c.im) <= tol * Math.abs(c.re);
 }
 
 export interface SolveResult {
@@ -271,7 +272,8 @@ function seriesRoot(
 function rootScale(b: number, c: number, d: number): number {
   const S = Math.max(Math.abs(b), Math.sqrt(Math.abs(c)), Math.cbrt(Math.abs(d)));
   if (S === 0 || !Number.isFinite(S)) return 0;
-  return Math.floor(Math.log2(S)) + 1;
+  // Kept within the normal double range so that 2^k itself is finite.
+  return Math.min(1023, Math.max(-1022, Math.floor(Math.log2(S)) + 1));
 }
 
 export function solveFernandezMolina(
@@ -284,15 +286,30 @@ export function solveFernandezMolina(
   const b0 = B / A, c0 = C / A, d0 = D / A;
   const k = rootScale(b0, c0, d0);
   const s = 2 ** k;
-  const b = b0 / s, c = c0 / (s * s), d = d0 / (s * s * s);
+  // Divide step by step: s² or s³ alone can underflow to 0 (s = 2⁻⁴⁹⁷ for x⁴ − 1e−300).
+  const b = b0 / s, c = c0 / s / s, d = d0 / s / s / s;
   const r = solveFMCore(1, b, c, d, epsilon, maxTerms);
   // Final polish on the (scaled, monic) original polynomial: recovers the
   // digits lost in x₁ = y₁ − B/(3A) when the roots differ a lot in size.
   const pol = polishRoots([1, b, c, d], r.roots);
-  const changed = pol.roots.some((z, i) => z.re !== r.roots[i].re || z.im !== r.roots[i].im);
+  let roots = pol.roots.map((z) => ({ re: z.re * s, im: z.im * s }));
+  // When the roots span ~100 orders of magnitude, the scaled coefficients
+  // c/4^k, d/8^k can underflow to 0 and the small roots come out as 0.
+  // Deflate again from x₁ with the unscaled coefficients and polish there.
+  // (Roots whose cube overflows keep their value: |f| is ∞ before and after.)
+  if ([b0, c0, d0, roots[0].re].every(Number.isFinite)) {
+    const alt = deflateStable(1, b0, c0, d0, roots[0].re);
+    const err = (rs: Complex[]) => Math.max(...rs.slice(1).map((z) => {
+      const e = relResidual(1, b0, c0, d0, z);
+      return Number.isNaN(e) ? Infinity : e;
+    }));
+    if (err(alt) < err(roots)) roots = alt;
+    roots = polishRoots([1, b0, c0, d0], roots).roots;
+  }
+  const changed = roots.some((z, i) => z.re !== r.roots[i].re * s || z.im !== r.roots[i].im * s);
   return {
     ...r,
-    roots: pol.roots.map((z) => ({ re: z.re * s, im: z.im * s })),
+    roots,
     convergenceTrace: r.convergenceTrace.map((t) => t * s),
     notes: (r.notes ?? "") + (changed ? " Final Newton polish on the original polynomial (practical addition, not in the paper)." : ""),
   };
@@ -414,7 +431,7 @@ export function classifyStability(A: number, B: number, C: number, D: number): {
   // Same normalisation as the solver, so the thresholds are relative.
   const b0 = B / A, c0 = C / A, d0 = D / A;
   const s = 2 ** rootScale(b0, c0, d0);
-  const { p, q, delta } = depress(1, b0 / s, c0 / (s * s), d0 / (s * s * s));
+  const { p, q, delta } = depress(1, b0 / s, c0 / s / s, d0 / s / s / s);
   if (![p, q, delta].every(Number.isFinite)) return { level: "red", ratio: NaN, reason: "Non-finite coefficients" };
   if (Math.abs(p) < FM_TOL_P) {
     return { level: "green", ratio: NaN, reason: Math.abs(q) < FM_TOL_Q ? "Triple root: closed form" : "p ≈ 0: closed form (Eq. 57)" };

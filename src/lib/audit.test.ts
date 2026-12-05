@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyStability,
+  isReal,
   maxRelRootDifference,
   solveCardano,
   solveFernandezMolina,
@@ -130,5 +131,36 @@ describe("audit 10: quartics", () => {
     for (const c of ref.quartic) {
       expect(maxRelRootDifference(solveQuartic(...(c.co as Q4)).roots, toC(c.ref)), JSON.stringify(c.co)).toBeLessThan(1e-11);
     }
+  });
+});
+
+describe("re-verification: extreme ranges", () => {
+  it("coefficients up to 1e300 give finite roots", () => {
+    for (const co of [[1, 0, -1e200, 0], [1, 1e200, 1, 1], [1e300, 1, 1, 1], [1, -1e300, 1, -1], [1, 1e308, 1, 1]] as Q3[]) {
+      const r = solveFernandezMolina(...co).roots;
+      expect(r.every((z) => Number.isFinite(z.re) && Number.isFinite(z.im)), JSON.stringify(co)).toBe(true);
+    }
+    expect(realRoots(solveFernandezMolina(1, 0, -1e200, 0).roots)).toEqual([-1e100, 0, 1e100]);
+  });
+  it("roots hundreds of orders of magnitude apart", () => {
+    for (const rs of [[1e-150, 1e-50, 1e100], [1e-150, 1e-50, 1e150], [1e-300, 1, 1e300]]) {
+      const [a, b, c] = rs;
+      const r = realRoots(solveFernandezMolina(1, -(a + b + c), a * b + a * c + b * c, -a * b * c).roots);
+      rs.forEach((want, i) => expect(Math.abs(r[i] - want) / want, JSON.stringify(rs)).toBeLessThan(1e-12));
+    }
+  });
+  it("a complex pair far below a huge root stays complex", () => {
+    const small = solveFernandezMolina(1, 1e200, 1, 1).roots.filter((z) => Math.abs(z.re) < 1);
+    expect(small.filter((z) => !isReal(z))).toHaveLength(2);
+    expect(Math.abs(Math.abs(small[0].im) - 1e-100) / 1e-100).toBeLessThan(1e-12);
+  });
+  it("x⁴ − 1e−300: four roots of size 1e−75, no NaN", () => {
+    const r = solveQuartic(1, 0, 0, 0, -1e-300).roots;
+    for (const z of r) expect(Math.abs(Math.hypot(z.re, z.im) - 1e-75) / 1e-75).toBeLessThan(1e-12);
+    expect(r.filter((z) => isReal(z))).toHaveLength(2);
+  });
+  it("isReal is relative", () => {
+    expect(isReal({ re: 1e-20, im: 1e-20 })).toBe(false);
+    expect(isReal({ re: 1e10, im: 1e-3 })).toBe(true);
   });
 });
