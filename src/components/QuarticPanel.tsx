@@ -80,7 +80,7 @@ export const QuarticPanel = () => {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {KEYS.map((k) => (
             <div key={k} className="space-y-1.5">
-              <Label htmlFor={`q-${k}`}>{k}</Label>
+              <Label htmlFor={`q-${k}`} translate="no">{k}</Label>
               <Input
                 id={`q-${k}`}
                 value={c[k]}
@@ -115,11 +115,11 @@ export const QuarticPanel = () => {
                 {out.r.roots.map((z, i) => (
                   <TableRow key={i}>
                     <TableCell>x{i + 1}</TableCell>
-                    <TableCell className="font-mono">{fmtC(z.re, z.im)}</TableCell>
+                    <TableCell className="font-mono" translate="no">{fmtC(z.re, z.im)}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{z.im === 0 ? "real" : "complex"}</Badge>
                     </TableCell>
-                    <TableCell className="font-mono">{out.resid[i].toExponential(2)}</TableCell>
+                    <TableCell className="font-mono" translate="no">{out.resid[i].toExponential(2)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -127,18 +127,18 @@ export const QuarticPanel = () => {
             <div className="grid gap-2 text-sm md:grid-cols-2">
               <div>
                 <span className="text-muted-foreground">Resolvent cubic: </span>
-                <span className="font-mono">
+                <span className="font-mono" translate="no">
                   L³ {term(out.r.resolventCoeffs[1])}·L² {term(out.r.resolventCoeffs[2])}·L {term(out.r.resolventCoeffs[3])} = 0
                 </span>
               </div>
               <div>
                 <span className="text-muted-foreground">Chosen L = </span>
-                <span className="font-mono">{fmt(out.r.L)}</span>{" "}
+                <span className="font-mono" translate="no">{fmt(out.r.L)}</span>{" "}
                 <Badge variant="secondary">{out.r.resolvent.method}</Badge>
               </div>
               <div className="md:col-span-2">
                 <span className="text-muted-foreground">Factors: </span>
-                <span className="font-mono">
+                <span className="font-mono" translate="no">
                   ({fmtFactor(...out.r.factors[0])}) · ({fmtFactor(...out.r.factors[1])})
                 </span>
               </div>

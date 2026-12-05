@@ -11,7 +11,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import {
-  classifyStability, depress, fmtC, getStableCubicMetrics, isReal, maxRootDifference,
+  classifyStability, depress, fmtC, getStableCubicMetrics, isReal, maxRelRootDifference,
   solveCardano, solveFernandezMolina, solveNewton, type SolveResult,
 } from "@/lib/cubicSolvers";
 import { AlertTriangle, CheckCircle2, XCircle, Sigma, Activity, FlaskConical, ShieldCheck, ShieldAlert, RotateCcw, Eraser, ExternalLink, GraduationCap, BookOpen, Link as LinkIcon, FileText, FileDown } from "lucide-react";
@@ -160,7 +160,7 @@ const Index = () => {
     const prodOk = v.prodAbsMode ? v.prodErr < 1e-10 : v.prodRel < 1e-8;
     return (
       <div className="space-y-2">
-        <ul className="space-y-1 font-mono text-sm">
+        <ul className="space-y-1 font-mono text-sm" translate="no">
           {r.roots.map((rt, i) => {
             const res = evalResidual(rt);
             const tiny = Number.isFinite(res) && res < 1e-6;
@@ -182,7 +182,7 @@ const Index = () => {
           })}
         </ul>
         <div
-          className="rounded-md border border-border bg-muted/30 p-2 font-mono text-[11px] space-y-1"
+          className="rounded-md border border-border bg-muted/30 p-2 font-mono text-[11px] space-y-1" translate="no"
           title="Verification via Vieta's relations: sum = -B/A, product = -D/A"
         >
           <div className="flex items-center justify-between gap-2">
@@ -294,7 +294,7 @@ const Index = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {(["A", "B", "C", "D"] as const).map((k) => (
                   <div key={k} className="space-y-1.5">
-                    <Label htmlFor={k}>{k}</Label>
+                    <Label htmlFor={k} translate="no">{k}</Label>
                     <Input id={k} value={c[k]} onChange={setField(k)} inputMode="decimal" />
                   </div>
                 ))}
@@ -351,7 +351,7 @@ const Index = () => {
                 <>
                   <div>{stabBadge(results.stab.level)}</div>
                   <div className="text-sm text-muted-foreground">{results.stab.reason}</div>
-                  <div className="font-mono text-xs space-y-1 pt-2 border-t border-border">
+                  <div className="font-mono text-xs space-y-1 pt-2 border-t border-border" translate="no">
                     <div>p = {results.p.toExponential(4)}</div>
                     <div>q = {results.q.toExponential(4)}</div>
                     <div>Δ = {results.delta.toExponential(4)}</div>
@@ -411,7 +411,7 @@ const Index = () => {
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center justify-between text-base">
                     <span>{r.method}</span>
-                    <Badge variant="outline" className="font-mono text-[10px]">
+                    <Badge variant="outline" className="font-mono text-[10px]" translate="no">
                       {r.iterations} {idx === 2 ? "iter" : "terms"}
                     </Badge>
                   </CardTitle>
@@ -494,35 +494,37 @@ const Index = () => {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Method</TableHead>
-                    <TableHead>Root x₁</TableHead>
+                    <TableHead>Roots (sorted)</TableHead>
                     <TableHead>Steps</TableHead>
-                    <TableHead className="text-right">Δ vs Fernández Molina</TableHead>
+                    <TableHead className="text-right">Max. relative difference vs Fernández Molina</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {[results.fm, results.cd, results.nw].map((r) => {
-                    const diff = maxRootDifference(r.roots, results.fm.roots);
-                    const refMag = Math.max(1e-300, Math.abs(results.fm.roots[0]?.re ?? 0) + Math.abs(results.fm.roots[0]?.im ?? 0));
-                    const relPct = (diff / refMag) * 100;
                     const isFM = r === results.fm;
-                    const fails = !isFM && relPct > 1e-3;
-                    const matches = !isFM && diff > 0 && relPct <= 1e-3;
+                    // Per-root relative difference: a wrong tiny root is not hidden by a huge one.
+                    const rel = maxRelRootDifference(r.roots, results.fm.roots);
+                    const fails = !isFM && rel > 1e-5;
+                    const matches = !isFM && rel <= 1e-5;
+                    const sorted = [...r.roots].sort((a, b) => a.re - b.re || a.im - b.im);
                     return (
                       <TableRow key={r.method}>
                         <TableCell className="font-medium">{r.method}</TableCell>
-                        <TableCell className="font-mono text-xs">{fmtC(r.roots[0])}</TableCell>
-                        <TableCell className="font-mono text-xs">{r.iterations}</TableCell>
-                        <TableCell className="text-right font-mono text-xs">
+                        <TableCell className="font-mono text-xs" translate="no">
+                          {sorted.map((z, i) => <div key={i}>{fmtC(z)}</div>)}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs" translate="no">{r.iterations}</TableCell>
+                        <TableCell className="text-right font-mono text-xs" translate="no">
                           <div className="flex items-center justify-end gap-2">
-                            <span>{isFM ? "—" : diff.toExponential(3)}</span>
+                            <span translate="no">{isFM ? "—" : rel.toExponential(2)}</span>
                             {fails && (
-                              <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px]" title="Numerical sensitivity: the result differs from the reference beyond the tolerance threshold; this may be due to IEEE-754 precision effects on this polynomial.">
+                              <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px]" title="At least one root differs from Fernández Molina by more than 1e-5 (relative).">
                                 <AlertTriangle className="h-3 w-3" /> Numerical sensitivity
                               </Badge>
                             )}
                             {matches && (
                               <Badge className="bg-success text-success-foreground gap-1 text-[10px]">
-                                <CheckCircle2 className="h-3 w-3" /> COINCIDE
+                                <CheckCircle2 className="h-3 w-3" /> Match
                               </Badge>
                             )}
                           </div>
@@ -586,13 +588,13 @@ const Index = () => {
               </p>
               <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
                 <p>
-                  In cases <span className="font-mono text-foreground">Z</span> and <span className="font-mono text-foreground">V</span>, q²/4 and p³/27 nearly cancel, so in IEEE-754 double precision (ε ≈ 2.2×10⁻¹⁶) the discriminant Δ keeps only about two correct digits.
+                  In cases <span className="font-mono text-foreground" translate="no">Z</span> and <span className="font-mono text-foreground" translate="no">V</span>, q²/4 and p³/27 nearly cancel, so in IEEE-754 double precision (ε ≈ 2.2×10⁻¹⁶) the discriminant Δ keeps only about two correct digits.
                 </p>
                 <p>
                   The Fernández Molina series of Eq. (30) does not need Δ itself, only the ratio 4Δ/q² ≈ −5×10⁻¹⁵, so its first terms already fix the largest root. The physical root then follows from Eqs. (48)–(53) with c = −D/x₁, which avoids cancellation. The result reproduces the paper in double precision: Z ≈ 8.7654910×10⁻¹⁰ and V ≈ 1.0626270.
                 </p>
                 <p>
-                  Cardano's formula, run in the same double precision, still gives the wrong roots for Z and V, exactly as the paper reports in Table II. Case <span className="font-mono text-foreground">ρ</span> is well conditioned and both methods agree with the paper.
+                  Cardano's formula, run in the same double precision, still gives the wrong roots for Z and V, exactly as the paper reports in Table II. Case <span className="font-mono text-foreground" translate="no">ρ</span> is well conditioned and both methods agree with the paper.
                 </p>
               </div>
             </div>
@@ -611,8 +613,8 @@ const Index = () => {
               <h4 className="font-medium text-foreground mb-1">What is a cubic equation?</h4>
               <p className="text-muted-foreground">
                 A cubic equation is a mathematical expression of the form{" "}
-                <span className="font-mono text-foreground">Ax³ + Bx² + Cx + D = 0</span>.
-                Solving it means finding the values of <span className="font-mono">x</span> that
+                <span className="font-mono text-foreground" translate="no">Ax³ + Bx² + Cx + D = 0</span>.
+                Solving it means finding the values of <span className="font-mono" translate="no">x</span> that
                 make the equation true. Unlike a straight line or a parabola, a cubic curve can
                 bend twice, so it can have up to three solutions (called <em>roots</em>).
               </p>
@@ -696,7 +698,7 @@ const Index = () => {
                 <p className="text-muted-foreground">
                   He is the first author of the peer-reviewed paper{" "}
                   <em className="text-foreground">"A rapidly convergent method for solving third-order polynomials"</em>, published in{" "}
-                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The work is indexed through academic platforms including ORCID, ResearchGate and Google Scholar.
+                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The paper is open access and can be found on Google Scholar and ResearchGate.
                 </p>
                 <p className="text-muted-foreground">
                   The purpose of this project is to provide an educational and interactive exploration inspired by the published research.
@@ -714,10 +716,10 @@ const Index = () => {
                     variant="outline"
                     disabled
                     className="gap-1.5"
-                    title="ORCID pendiente de verificación"
+                    title="ORCID profile coming soon"
                   >
                     <LinkIcon className="h-3.5 w-3.5" />
-                    ORCID (pendiente)
+                    ORCID (coming soon)
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
                     <a href="https://www.researchgate.net/profile/Ramon-Fernandez-Molina" target="_blank" rel="noopener noreferrer">
@@ -745,7 +747,7 @@ const Index = () => {
           <p className="font-medium text-foreground">Academic attribution</p>
           <p>
             <span className="text-foreground">
-              Fernández Molina, R. A.; Sigalotti, L. Di G.; Rendón, O.; Mejías, A. J.
+              Fernández Molina, R. A.; Sigalotti, L. Di G.; Rendón, O.; Mejias, A. J.
             </span>{" "}
             (2022). <em>A rapidly convergent method for solving third-order polynomials.</em>{" "}
             <span className="text-foreground">AIP Advances</span> 12, 045002. DOI:{" "}
@@ -760,8 +762,9 @@ const Index = () => {
             .
           </p>
           <p>
-            This interactive demo is an independent educational implementation. It is not affiliated
-            with or endorsed by the original authors. All theoretical content belongs to the cited authors.
+            This interactive demo is maintained by the family of the first author, R. A. Fernández Molina,
+            as an educational implementation of the published method. All theoretical content belongs to the
+            cited authors; the peer-reviewed paper remains the authoritative reference.
           </p>
         </footer>
       </main>

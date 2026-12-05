@@ -120,19 +120,19 @@ export const PatelTejaPanel = () => {
                         </TableCell>
                       ) : null}
                       <TableCell className="font-medium">{m.method}</TableCell>
-                      <TableCell className="font-mono text-xs">{fmtSmart(m.picked)}</TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="font-mono text-xs" translate="no">{fmtSmart(m.picked)}</TableCell>
+                      <TableCell className="font-mono text-xs" translate="no">
                         {m.method === "Cardano" && cr.case.expectedCardano !== undefined
                           ? fmtSmart(cr.case.expectedCardano)
                           : fmtSmart(cr.case.expectedFM)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right font-mono text-xs" translate="no">
                         {fmtPct(m.errorVsPaperFM_pct)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right font-mono text-xs" translate="no">
                         {fmtPct(m.errorVsConsensus_pct)}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right font-mono text-xs" translate="no">
                         {m.iterations}
                       </TableCell>
                       <TableCell>
@@ -167,7 +167,7 @@ export const PatelTejaPanel = () => {
                         <div className="font-medium text-foreground">
                           Numerical Diagnostics (case {cr.case.id})
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0.5 font-mono">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0.5 font-mono" translate="no">
                           <div>
                             p = {fmtSmart(cr.diagnostics.p)}
                             {cr.case.paperP !== undefined && (
@@ -216,18 +216,18 @@ export const PatelTejaPanel = () => {
             <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t border-border">
               <p>
                 <span className="font-medium text-foreground">IEEE-754 disclosure.</span>{" "}
-                Cases <span className="font-mono">Z</span> and <span className="font-mono">V</span>{" "}
+                Cases <span className="font-mono" translate="no">Z</span> and <span className="font-mono" translate="no">V</span>{" "}
                 are flagged double-precision-limited: the published roots
                 ({" "}
-                <span className="font-mono">8.77e-10</span>,{" "}
-                <span className="font-mono">1.0626</span>) lie below the round-off floor of their
+                <span className="font-mono" translate="no">8.77e-10</span>,{" "}
+                <span className="font-mono" translate="no">1.0626</span>) lie below the round-off floor of their
                 polynomials when evaluated in double precision (<code>f(expected)</code> is dominated by
                 cancellation noise). All three solvers therefore converge to the same
                 double-precision root and the test enforces FM↔Cardano agreement instead of paper
                 fidelity. Reproducing the literal paper values requires extended-precision arithmetic.
               </p>
               <p>
-                Case <span className="font-mono">ρ</span> is well-conditioned and is enforced at full
+                Case <span className="font-mono" translate="no">ρ</span> is well-conditioned and is enforced at full
                 paper fidelity (FM error &lt; {FM_TOLERANCE_PCT}%).
               </p>
             </div>

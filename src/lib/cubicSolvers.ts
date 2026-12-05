@@ -3,11 +3,19 @@
 
 export type Complex = { re: number; im: number };
 
-export const fmtC = (c: Complex, digits = 6): string => {
-  const r = Number(c.re.toFixed(digits));
-  const i = Number(c.im.toFixed(digits));
-  if (Math.abs(i) < 1e-10) return `${r}`;
-  return `${r} ${i >= 0 ? "+" : "-"} ${Math.abs(i)}i`;
+// Significant digits, not fixed decimals: a root of 1.6e-6 must not print as 0.000002.
+const fmtNum = (x: number, digits: number): string => {
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e-3 && a < 1e7) return String(Number(x.toPrecision(digits)));
+  return x.toExponential(digits - 1);
+};
+
+export const fmtC = (c: Complex, digits = 12): string => {
+  const scale = Math.max(Math.abs(c.re), Math.abs(c.im));
+  const im = Math.abs(c.im) <= 1e-10 * scale ? 0 : c.im;
+  if (im === 0) return fmtNum(c.re, digits);
+  return `${fmtNum(c.re, digits)} ${im >= 0 ? "+" : "-"} ${fmtNum(Math.abs(im), digits)}i`;
 };
 
 export function isReal(c: Complex, tol = 1e-8): boolean {
@@ -199,13 +207,19 @@ function relResidual(A: number, B: number, C: number, D: number, z: Complex): nu
 
 // −D/x₁ breaks down when x₁ is a tiny approximation of a zero root (D ≈ 0),
 // so both forms of c are tried and the one with the smaller residual is kept.
+// When x₁ is much larger than the other roots, b = B + A·x₁ cancels and the
+// small pair loses digits. Vieta gives the same quadratic without it:
+//   x₂x₃ = −D/(A x₁),  x₂ + x₃ = (C/A − x₂x₃)/x₁.
+// All candidates are tried and the one with the smallest residual wins.
 function deflateStable(A: number, B: number, C: number, D: number, root1: number): Complex[] {
   const b = B + A * root1;
   const syn = quadraticAfter(A, b, C + B * root1 + A * root1 * root1, root1);
   if (root1 === 0) return syn;
-  const div = quadraticAfter(A, b, -D / root1, root1);
+  const P = -D / (A * root1);
+  const div = quadraticAfter(A, b, A * P, root1);
+  const vieta = quadraticAfter(A, -A * ((C / A - P) / root1), A * P, root1);
   const err = (rs: Complex[]) => Math.max(...rs.slice(1).map((z) => relResidual(A, B, C, D, z)));
-  return err(div) <= err(syn) ? div : syn;
+  return [div, vieta, syn].reduce((best, rs) => (err(rs) < err(best) ? rs : best));
 }
 
 // Real root y₁ of y³ + py + q = 0 from Series A (Eq. 17) or Series B (Eq. 30).
@@ -388,6 +402,28 @@ export function classifyStability(A: number, B: number, C: number, D: number): {
 
 export function rootDifference(a: Complex, b: Complex): number {
   return Math.hypot(a.re - b.re, a.im - b.im);
+}
+
+// Largest per-root relative difference after pairing each root of A with the
+// closest unused root of B. Relative to each reference root, so an error in a
+// tiny root is not hidden by a huge one (|x| ≈ 1e6 next to |x| ≈ 1e-6).
+export function maxRelRootDifference(setA: Complex[], setB: Complex[]): number {
+  const scale = Math.max(...setB.map((z) => Math.hypot(z.re, z.im)), 0);
+  const floor = Math.max(scale * 1e-15, Number.MIN_VALUE);
+  const used = new Set<number>();
+  let maxD = 0;
+  for (const ra of setA) {
+    let best = Infinity;
+    let bestIdx = -1;
+    for (let j = 0; j < setB.length; j++) {
+      if (used.has(j)) continue;
+      const d = rootDifference(ra, setB[j]) / Math.max(Math.hypot(setB[j].re, setB[j].im), floor);
+      if (d < best) { best = d; bestIdx = j; }
+    }
+    if (bestIdx >= 0) used.add(bestIdx);
+    if (best > maxD) maxD = best;
+  }
+  return maxD;
 }
 
 export function maxRootDifference(setA: Complex[], setB: Complex[]): number {
