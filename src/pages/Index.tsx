@@ -31,7 +31,7 @@ const PRESETS: Record<string, Coeffs & { label: string; desc: string }> = {
   doubleRoot:{ label: "Double root (Δ=0)", desc: "(x−1)²(x+2) = x³−3x+2",                  A: "1", B: "0",  C: "-3", D: "2"  },
   qAxis:     { label: "p=0, q≠0 (Eq. 57)", desc: "x³−8=0 → {2, −1±i√3}",                   A: "1", B: "0",  C: "0",  D: "-8" },
   illCond:   { label: "Ill-conditioned",   desc: "x³+10⁶x²+x−10⁻⁶ — coeff. spread 10¹²",  A: "1", B: "1000000", C: "1", D: "-0.000001" },
-  buffer:    { label: "Buffer zone",       desc: "Near |ratio|≈1 → Newton fallback",       A: "1", B: "0",  C: "-3", D: "2.0001" },
+  buffer:    { label: "Buffer zone",       desc: "x³+0.1x+1: |q²/(4Δ)| ≈ 0.9999 → series-seeded Newton", A: "1", B: "0",  C: "0.1", D: "1" },
 };
 
 const Index = () => {
@@ -323,7 +323,7 @@ const Index = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  title="Restablecer al caso normal x³−6x²+11x−6"
+                  title="Reset to the default example x³+10⁶x²+x−10⁻⁶"
                   onClick={() => setC(DEFAULT_COEFFS)}
                 >
                   <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reset
@@ -355,7 +355,7 @@ const Index = () => {
                     <div>p = {results.p.toExponential(4)}</div>
                     <div>q = {results.q.toExponential(4)}</div>
                     <div>Δ = {results.delta.toExponential(4)}</div>
-                    <div>|q²/(4Δ)| = {Math.abs(results.ratio).toExponential(4)}</div>
+                    <div>|q²/(4Δ)| = {Number.isFinite(results.ratio) ? Math.abs(results.ratio).toExponential(4) : "∞ (Δ = 0)"}</div>
                   </div>
                 </>
               ) : (
@@ -411,9 +411,16 @@ const Index = () => {
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center justify-between text-base">
                     <span>{r.method}</span>
-                    <Badge variant="outline" className="font-mono text-[10px]" translate="no">
-                      {r.iterations} {idx === 2 ? "iter" : "terms"}
-                    </Badge>
+                    <span className="flex items-center gap-1.5">
+                      {r.converged === false && (
+                        <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px]" title={r.notes}>
+                          <XCircle className="h-3 w-3" /> Did not converge
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="font-mono text-[10px]" translate="no">
+                        {idx === 2 ? `${r.iterations} iter` : idx === 1 || r.iterations === 0 ? "closed form" : `${r.iterations} terms`}
+                      </Badge>
+                    </span>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
@@ -496,7 +503,7 @@ const Index = () => {
                     <TableHead>Method</TableHead>
                     <TableHead>Roots (sorted)</TableHead>
                     <TableHead>Steps</TableHead>
-                    <TableHead className="text-right">Max. relative difference vs Fernández Molina</TableHead>
+                    <TableHead className="text-right">Max. relative difference vs reference</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -509,16 +516,19 @@ const Index = () => {
                     const sorted = [...r.roots].sort((a, b) => a.re - b.re || a.im - b.im);
                     return (
                       <TableRow key={r.method}>
-                        <TableCell className="font-medium">{r.method}</TableCell>
+                        <TableCell className="font-medium">
+                          {r.method}
+                          {r.converged === false && <div className="text-[11px] text-destructive">did not converge</div>}
+                        </TableCell>
                         <TableCell className="font-mono text-xs" translate="no">
                           {sorted.map((z, i) => <div key={i}>{fmtC(z)}</div>)}
                         </TableCell>
-                        <TableCell className="font-mono text-xs" translate="no">{r.iterations}</TableCell>
+                        <TableCell className="font-mono text-xs" translate="no">{r === results.nw ? `${r.iterations} iter` : r === results.cd || r.iterations === 0 ? "closed form" : `${r.iterations} terms`}</TableCell>
                         <TableCell className="text-right font-mono text-xs" translate="no">
                           <div className="flex items-center justify-end gap-2">
                             <span translate="no">{isFM ? "—" : rel.toExponential(2)}</span>
                             {fails && (
-                              <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px]" title="At least one root differs from Fernández Molina by more than 1e-5 (relative).">
+                              <Badge className="bg-destructive text-destructive-foreground gap-1 text-[10px]" title="At least one root differs from the reference by more than 1e-5 (relative).">
                                 <AlertTriangle className="h-3 w-3" /> Numerical sensitivity
                               </Badge>
                             )}
@@ -534,6 +544,10 @@ const Index = () => {
                   })}
                 </TableBody>
               </Table>
+              <p className="text-xs text-muted-foreground pt-3">
+                Reference: the Fernández Molina roots after a final Newton polish on the original polynomial, which brings
+                every root to full double precision. Each root is compared with its own size, over the best pairing of roots.
+              </p>
             </CardContent>
           </Card>
         )}
@@ -574,6 +588,8 @@ const Index = () => {
                 </p>
                 <ul className="space-y-1 text-muted-foreground list-disc pl-5">
                   <li>Eq. (47) a-priori bound: replaced by empirical |term|&lt;ε stop</li>
+                  <li>Coefficients divided by A and rescaled by a power of 2 before solving, so huge or tiny coefficients do not overflow</li>
+                  <li>Final Newton polish of all roots on the original polynomial (recovers digits lost in x₁ = y₁ − B/(3A) when roots differ a lot in size)</li>
                   <li>Buffer zone |ratio−1| &lt; {0.05}: 60-term series used as Newton-Raphson seed</li>
                   <li>Eq. (55)–(56): complex pairs computed by quadratic deflation, not via ω₁,ω₂</li>
                   <li>Double-precision IEEE-754 only; no arbitrary precision mode</li>
@@ -591,10 +607,10 @@ const Index = () => {
                   In cases <span className="font-mono text-foreground" translate="no">Z</span> and <span className="font-mono text-foreground" translate="no">V</span>, q²/4 and p³/27 nearly cancel, so in IEEE-754 double precision (ε ≈ 2.2×10⁻¹⁶) the discriminant Δ keeps only about two correct digits.
                 </p>
                 <p>
-                  The Fernández Molina series of Eq. (30) does not need Δ itself, only the ratio 4Δ/q² ≈ −5×10⁻¹⁵, so its first terms already fix the largest root. The physical root then follows from Eqs. (48)–(53) with c = −D/x₁, which avoids cancellation. The result reproduces the paper in double precision: Z ≈ 8.7654910×10⁻¹⁰ and V ≈ 1.0626270.
+                  The Fernández Molina series of Eq. (30) does not need Δ itself, only the ratio 4Δ/q² ≈ −5×10⁻¹⁵, so its first terms already fix the largest root. The physical root then follows from Eqs. (48)–(53) with c = −D/x₁, which avoids cancellation. The app matches a 60-digit reference: Z ≈ 8.7654910×10⁻¹⁰ (the paper's value) and V ≈ 1.062627002, where the paper prints 1.062627261 (its last three digits differ slightly from the exact root).
                 </p>
                 <p>
-                  Cardano's formula, run in the same double precision, still gives the wrong roots for Z and V, exactly as the paper reports in Table II. Case <span className="font-mono text-foreground" translate="no">ρ</span> is well conditioned and both methods agree with the paper.
+                  Cardano's formula, run in the same double precision, also fails for Z and V, as the paper reports in Table II. The wrong digits are not the same as in the paper, because they depend on the exact order of the floating-point operations. Case <span className="font-mono text-foreground" translate="no">ρ</span> is well conditioned and both methods agree with the paper.
                 </p>
               </div>
             </div>
@@ -663,8 +679,8 @@ const Index = () => {
                 solvers side by side: the method proposed by Fernández Molina et al., the
                 classical Cardano formula, and Newton-Raphson iteration. You can load
                 preconfigured cases (normal roots, three real roots, double root, ill-conditioned
-                coefficients, the Patel–Teja propylene benchmark from the paper) or enter your
-                own coefficients. The goal is purely educational: to make the behavior of
+                coefficients, the convergence buffer zone) or enter your own coefficients, and
+                compare against the Patel–Teja propylene benchmark from the paper in its own panel. The goal is purely educational: to make the behavior of
                 different numerical methods visible and tangible, not to claim that any single
                 method is universally superior.
               </p>
@@ -693,12 +709,24 @@ const Index = () => {
 
               <div className="flex-1 space-y-3 text-sm leading-relaxed">
                 <p className="text-foreground">
-                  <span className="font-medium">Ramón Alfredo Fernández Molina</span> is an independent researcher from Ejido, Mérida, Venezuela.
+                  <span className="font-medium">Ramón Alfredo Fernández Molina</span> is an independent researcher from Ejido, Mérida, Venezuela. When the paper was published he was affiliated with the Universidad Politécnica Territorial de Mérida (UPTM).
                 </p>
                 <p className="text-muted-foreground">
                   He is the first author of the peer-reviewed paper{" "}
                   <em className="text-foreground">"A rapidly convergent method for solving third-order polynomials"</em>, published in{" "}
-                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The paper is open access and can be found on Google Scholar and ResearchGate.
+                  <span className="text-foreground">AIP Advances</span> on April 1, 2022. The paper is open access and is listed on his ORCID, ResearchGate and Google Scholar profiles.
+                </p>
+                <p className="text-muted-foreground">
+                  It has been cited in later work, including{" "}
+                  <a
+                    href="https://doi.org/10.1103/9swg-ndgx"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-foreground underline underline-offset-2 hover:text-primary"
+                  >
+                    Brahma, Iles, Schérer &amp; Schutz, "Resonant axion and dark photon production in magnetic white dwarfs", Phys. Rev. D 113, 083010 (2026)
+                  </a>
+                  .
                 </p>
                 <p className="text-muted-foreground">
                   The purpose of this project is to provide an educational and interactive exploration inspired by the published research.
@@ -711,27 +739,31 @@ const Index = () => {
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    className="gap-1.5"
-                    title="ORCID profile coming soon"
-                  >
-                    <LinkIcon className="h-3.5 w-3.5" />
-                    ORCID (coming soon)
+                  <Button size="sm" variant="outline" asChild className="gap-1.5">
+                    <a href="https://orcid.org/0000-0001-8399-2647" target="_blank" rel="noopener noreferrer">
+                      <LinkIcon className="h-3.5 w-3.5" />
+                      ORCID: 0000-0001-8399-2647
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
-                    <a href="https://www.researchgate.net/profile/Ramon-Fernandez-Molina" target="_blank" rel="noopener noreferrer">
+                    <a href="https://www.researchgate.net/profile/Ramon-Alfredo-Fernandez-Molina" target="_blank" rel="noopener noreferrer">
                       <LinkIcon className="h-3.5 w-3.5" />
                       ResearchGate
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
-                    <a href="https://scholar.google.com/scholar?q=Fernandez+Molina+rapidly+convergent+third-order+polynomials" target="_blank" rel="noopener noreferrer">
+                    <a href="https://scholar.google.com/citations?user=ywKP-2AAAAAJ" target="_blank" rel="noopener noreferrer">
                       <LinkIcon className="h-3.5 w-3.5" />
                       Google Scholar
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
+                  </Button>
+                  <Button size="sm" variant="outline" asChild className="gap-1.5">
+                    <a href="https://www.linkedin.com/in/ramon-alfredo-fernandez-molina-48b499412/" target="_blank" rel="noopener noreferrer">
+                      <LinkIcon className="h-3.5 w-3.5" />
+                      LinkedIn
                       <ExternalLink className="h-3 w-3 opacity-60" />
                     </a>
                   </Button>

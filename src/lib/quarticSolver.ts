@@ -16,9 +16,10 @@
 //
 // Practical additions over the 2006 program: sign pairing chosen by the
 // residual of p₁q₂ + p₂q₁ = d; p₂ = L/p₁ and q₂ = e/q₁ to avoid cancellation;
-// up to two Newton steps per root, kept only if |f| drops.
+// a final simultaneous Newton polish (polish.ts), kept only where |f| drops.
 
 import { type Complex, type SolveResult, solveFernandezMolina, isReal } from "./cubicSolvers";
+import { polishRoots } from "./polish";
 
 export interface QuarticResult {
   roots: Complex[];
@@ -52,25 +53,6 @@ function quadraticRoots(p: number, q: number): C[] {
   return [{ re: -p / 2, im: s / 2 }, { re: -p / 2, im: -s / 2 }];
 }
 
-function polish(co: number[], z0: C, steps = 2): C {
-  const [a, b, c, d, e] = co;
-  const f = (x: C) => cadd(cmul(cadd(cmul(cadd(cmul(cadd(cmul(real(a), x), real(b)), x), real(c)), x), real(d)), x), real(e));
-  const fp = (x: C) => cadd(cmul(cadd(cmul(cadd(cmul(real(4 * a), x), real(3 * b)), x), real(2 * c)), x), real(d));
-  let z = z0;
-  let fz = cabs(f(z));
-  for (let i = 0; i < steps; i++) {
-    const der = fp(z);
-    if (cabs(der) === 0 || fz === 0) break;
-    const step = cdiv(f(z), der);
-    const nz = { re: z.re - step.re, im: z.im - step.im };
-    const fn = cabs(f(nz));
-    if (!(fn < fz)) break;
-    z = nz;
-    fz = fn;
-  }
-  return z;
-}
-
 function split(b: number, c: number, d: number, e: number, L: number) {
   const s = Math.sqrt(Math.max(b * b - 4 * L, 0));
   const t = Math.sqrt(Math.max((c - L) ** 2 - 4 * e, 0));
@@ -99,7 +81,7 @@ export function solveQuartic(
   const resolvent = solveFernandezMolina(...rc);
 
   let cands = resolvent.roots
-    .filter((r) => isReal(r, 1e-7 * Math.max(1, Math.abs(r.re))))
+    .filter((r) => isReal(r, 1e-7))
     .map((r) => r.re);
   if (cands.length === 0) {
     cands = [resolvent.roots.reduce((x, y) => (Math.abs(x.im) < Math.abs(y.im) ? x : y)).re];
@@ -133,10 +115,8 @@ export function solveQuartic(
   const { L, f1, f2 } = best!;
   const raw = [...quadraticRoots(f1[0], f1[1]), ...quadraticRoots(f2[0], f2[1])];
   const co = [1, b, c, d, e];
-  const roots = raw.map((z) => {
-    const w = options.polish === false ? z : polish(co, z);
-    const im = Math.abs(w.im) > 1e-14 * Math.max(1, cabs(w)) ? w.im : 0;
-    return { re: w.re, im };
-  });
+  const polished = options.polish === false ? raw : polishRoots(co, raw).roots;
+  // Relative test only: 1e−20 ± 1e−20i is a complex pair, not a real root.
+  const roots = polished.map((w) => ({ re: w.re, im: Math.abs(w.im) > 1e-14 * cabs(w) ? w.im : 0 }));
   return { roots, resolvent, resolventCoeffs: rc, L, factors: [f1, f2] };
 }

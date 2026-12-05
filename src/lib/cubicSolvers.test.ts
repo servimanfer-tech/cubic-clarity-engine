@@ -202,6 +202,14 @@ describe("comparator: per-root relative difference", () => {
     expect(maxRelRootDifference(fm, fm)).toBe(0);
   });
 
+  it("reports a small nonzero root that is off in the 5th digit", () => {
+    const fm = solveFernandezMolina(1, 1e6, 1, -1e-6).roots;
+    const off: Complex[] = fm.map((z) =>
+      Math.abs(z.re) < 1e-6 && z.re > 0 ? { re: 6.18048943579e-7, im: 0 } : z,
+    );
+    expect(maxRelRootDifference(off, fm)).toBeGreaterThan(1e-5);
+  });
+
   it("does not flag round-off around an exact zero root", () => {
     const cases: [number, number, number, number][] = [[1, 0, -1, 0], [1, 1, -10, 0]];
     for (const co of cases) {

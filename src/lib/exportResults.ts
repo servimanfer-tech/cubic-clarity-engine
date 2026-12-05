@@ -9,7 +9,7 @@ export type ExportPayload = {
 
 const DOI_URL = "https://doi.org/10.1063/5.0073851";
 const DOI_REF =
-  "Fernández Molina, R. A.; Sigalotti, L. Di G.; Rendón, O.; Mejías, A. J. (2022). " +
+  "Fernández Molina, R. A.; Sigalotti, L. Di G.; Rendón, O.; Mejias, A. J. (2022). " +
   "A rapidly convergent method for solving third-order polynomials. " +
   "AIP Advances 12, 045002. DOI: 10.1063/5.0073851";
 

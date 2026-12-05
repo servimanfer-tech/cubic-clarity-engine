@@ -95,7 +95,8 @@ export const PatelTejaPanel = () => {
                   <TableHead>Method</TableHead>
                   <TableHead>Result</TableHead>
                   <TableHead>Paper value</TableHead>
-                  <TableHead className="text-right">Error vs paper</TableHead>
+                  <TableHead className="text-right" title="Relative error against the root the paper reports for Fernández Molina (Table I)">Error vs paper's FM root</TableHead>
+                  <TableHead className="text-right" title="Relative error against the experimental value of Table II">Error vs experiment</TableHead>
                   <TableHead className="text-right">Iter / terms</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
@@ -128,6 +129,9 @@ export const PatelTejaPanel = () => {
                         {fmtPct(m.errorVsPaperFM_pct)}
                       </TableCell>
                       <TableCell className="text-right font-mono text-xs" translate="no">
+                        {fmtPct(m.errorVsExperimental_pct)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs" translate="no">
                         {m.iterations}
                       </TableCell>
                       <TableCell>
@@ -140,7 +144,7 @@ export const PatelTejaPanel = () => {
                                 </Badge>
                               </TooltipTrigger>
                               <TooltipContent side="left" className="max-w-xs">
-                                The paper (Table II) reports that Cardano's formula gives a wrong root here: catastrophic cancellation in double precision. Reproducing that failure is part of the benchmark.
+                                The paper (Table II) reports that Cardano's formula gives a wrong root here: catastrophic cancellation in double precision. It fails here too, though the wrong digits are not the same as the paper's (they depend on the order of the floating-point operations).
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -157,7 +161,7 @@ export const PatelTejaPanel = () => {
                     </TableRow>
                   )),
                   <TableRow key={`${cr.case.id}-diag`} className="bg-muted/30">
-                    <TableCell colSpan={7} className="py-2">
+                    <TableCell colSpan={8} className="py-2">
                       <div className="space-y-1 text-[11px]">
                         <div className="font-medium text-foreground">
                           Numerical Diagnostics (case {cr.case.id})
@@ -215,8 +219,9 @@ export const PatelTejaPanel = () => {
                 are severely ill-conditioned: q²/4 and p³/27 almost cancel, so Δ keeps only a couple of
                 correct digits in double precision. Fernández Molina still reproduces the paper because
                 Eq. (30) only needs the ratio 4Δ/q², and the physical root then comes from the deflation
-                of Eqs. (48)–(53), which avoids the cancellation. Cardano fails on Z and V exactly as the
-                paper reports (Table II). Newton-Raphson, started from the inflection point, converges to
+                of Eqs. (48)–(53), which avoids the cancellation. Cardano fails on Z and V, as the paper
+                reports (Table II), with different wrong digits. For V the paper prints 1.062627261, while
+                the exact root of its coefficients is 1.062627002; the app gives the exact root. Newton-Raphson, started from the inflection point, converges to
                 an inaccurate root on Z and is marked FAIL.
               </p>
               <p>
