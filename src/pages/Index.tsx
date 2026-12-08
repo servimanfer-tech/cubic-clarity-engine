@@ -761,7 +761,7 @@ const Index = () => {
                     </a>
                   </Button>
                   <Button size="sm" variant="outline" asChild className="gap-1.5">
-                    <a href="https://www.linkedin.com/in/ramon-alfredo-fernandez-molina-48b499412/" target="_blank" rel="noopener noreferrer">
+                    <a href="https://www.linkedin.com/in/ramon-fernandez-molina/" target="_blank" rel="noopener noreferrer">
                       <LinkIcon className="h-3.5 w-3.5" />
                       LinkedIn
                       <ExternalLink className="h-3 w-3 opacity-60" />
